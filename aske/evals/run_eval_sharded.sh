@@ -34,7 +34,7 @@ fi
 # Override with PYTHON=... if you want a different interpreter.
 PYTHON="${PYTHON:-$REPO_ROOT/prime-rl/.venv/bin/python}"
 
-# Same env shims train.sh uses so tilelang/tvm can find their bundled libs +
+# Same env shims train_updated.sh uses so tilelang/tvm can find their bundled libs +
 # headers (fla.ops imports fail at import-time on a fresh shell otherwise).
 PRIME_RL_DIR="${PRIME_RL_DIR:-$REPO_ROOT/prime-rl}"
 # These shims only matter for fla/tilelang imports (training). eval_math.py

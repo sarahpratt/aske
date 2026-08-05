@@ -4,11 +4,11 @@
 # onto the base RL config.
 #
 # Usage:
-#   ./train.sh                                   # train set, defaults
-#   SOLVER_SET=train_tunnel ./train.sh           # boundary solvers via the tunnel
-#   CROSS_CHECK=bench ./train.sh                 # grade with Gemini instead of self-check
-#   LR=1e-6 SEED=0 ./train.sh                    # override any default
-#   ./train.sh --trainer.optim.lr 2e-7           # pass extra prime-rl flags through
+#   ./train_updated.sh                                   # train set, defaults
+#   SOLVER_SET=train_tunnel ./train_updated.sh           # boundary solvers via the tunnel
+#   CROSS_CHECK=bench ./train_updated.sh                 # grade with Gemini instead of self-check
+#   LR=1e-6 SEED=0 ./train_updated.sh                    # override any default
+#   ./train_updated.sh --trainer.optim.lr 2e-7           # pass extra prime-rl flags through
 #
 # Prerequisites:
 #   - Solver server running: python ../../solver_server/serve_solvers.py --set <SOLVER_SET>

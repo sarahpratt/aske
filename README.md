@@ -13,8 +13,10 @@ v1 taskset at **`aske/environments/aske/`**, trained with
 [prime-rl](https://github.com/PrimeIntellect-ai/prime-rl). The repo has two
 entry scripts:
 
-- **`aske/scripts/train.sh`** — train a questioner on the env (RL via prime-rl,
-  custom CISPO loss, self-check or Gemini cross-check grading).
+- **`aske/scripts/train_updated.sh`** — train a questioner on the env (RL via
+  prime-rl, custom CISPO loss, self-check or Gemini cross-check grading) with
+  the current best settings. `train_original.sh` runs the exact paper
+  configuration instead (see its header for a versioning note).
 - **`aske/scripts/downstream_eval.sh`** — evaluate a trained questioner on
   downstream math benchmarks (AIME / AIME-2025 / MATH-500 / HMMT-2025 /
   IMO AnswerBench). Does *not* use the env; runs the model as a standalone
@@ -44,12 +46,13 @@ aske/
 │       ├── scoring.py           # calibration / format / diversity components
 │       └── tracking.py          # RewardTracker → JSON snapshots for the dashboard
 ├── scripts/
-│   ├── train.sh                 # main training entry point
+│   ├── train_updated.sh         # training entry point (current best settings)
+│   ├── train_original.sh        # training with the paper's exact configuration
 │   └── downstream_eval.sh       # downstream math benchmark entry point
 ├── job_files/train_files/
 │   ├── cispo_loss.py            # custom CISPO trainer loss, loaded by prime-rl
-│   ├── cispo_updated_configs.toml  # current best RL config (train.sh default)
-│   ├── cispo_paper_configs.toml    # exact paper hyperparameters (see its header)
+│   ├── cispo_updated_configs.toml  # current best RL config (train_updated.sh)
+│   ├── cispo_paper_configs.toml    # paper hyperparameters (train_original.sh)
 │   └── install_prime_rl.sh      # one-time prime-rl clone + venv + env install
 ├── model_sets/                  # solver endpoint TOMLs (auto-written by serve_solvers)
 ├── evals/                       # eval_math.py + sharded runner + LLM-judge regrade
@@ -134,15 +137,19 @@ python solver_server/serve_solvers.py --set train    # wait for "All servers sta
 
 # Pane B — training (8 GPUs: 6 train + 2 inference)
 source secrets.sh
-./aske/scripts/train.sh
+./aske/scripts/train_updated.sh       # or train_original.sh for the paper setup
 
 # Pane C — dashboard (optional; see Dashboards below)
 ```
 
-`train.sh` reads the solver TOML, generates a per-run env config, layers it on
-the base RL config (`job_files/train_files/cispo_updated_configs.toml`
-by default, override with `RL_TOML=...`), and launches `rl`. Key knobs (env
-vars; anything trailing on the command line passes through to `rl`):
+`train_updated.sh` reads the solver TOML, generates a per-run env config,
+layers it on the base RL config (`job_files/train_files/cispo_updated_configs.toml`
+by default, override with `RL_TOML=...`), and launches `rl`.
+`train_original.sh` is a thin wrapper that selects `cispo_paper_configs.toml`
+and the paper's env-side settings (no LLM equiv check, single self-check
+cross-check, format penalty -0.05, diversity alpha 1.0, lr 1e-6), then
+delegates. Key knobs (env vars; anything trailing on the command line passes
+through to `rl`):
 
 | | Default | Notes |
 |---|---|---|

@@ -1,9 +1,9 @@
 # ASKE training config — UPDATED settings (current best run: bs512, lr 5e-7,
-# warmup 20, 500 steps, off-policy 4). This is train.sh's default RL_TOML.
+# warmup 20, 500 steps, off-policy 4). This is train_updated.sh's default RL_TOML.
 # For the exact configuration used in the paper, see cispo_paper_configs.toml.
 #
 # The [[orchestrator.train.env]] taskset block (reward shaping, cross-check,
-# equiv check, diversity bonus, token budgets) is generated per-run by train.sh
+# equiv check, diversity bonus, token budgets) is generated per-run by train_updated.sh
 # from its env vars and layered on top as a second `@` file.
 
 max_steps = 500
@@ -16,7 +16,7 @@ num_infer_gpus = 2
 # Shared model (name + VLM). New schema: VLM lives on the shared [model], not
 # [trainer.model.vlm]. Frozen vision + fp32 master (hacks 3/4 disable the guard).
 [model]
-name = "Qwen/Qwen3.5-4B"  # placeholder — overridden by train.sh via QUESTIONER_MODEL_PATH
+name = "Qwen/Qwen3.5-4B"  # placeholder — overridden by train_updated.sh via QUESTIONER_MODEL_PATH
 
 [model.vlm]
 vision_encoder_attr = "model.visual"
@@ -37,7 +37,7 @@ project = "aske"
 dist_timeout_seconds = 3600
 
 [trainer.tokenizer]
-name = "Qwen/Qwen3.5-4B"  # placeholder — overridden by train.sh via QUESTIONER_MODEL_PATH
+name = "Qwen/Qwen3.5-4B"  # placeholder — overridden by train_updated.sh via QUESTIONER_MODEL_PATH
 
 [trainer.model]
 impl = "auto"
@@ -124,9 +124,9 @@ enable_thinking = false
 
 # NOTE: the [[orchestrator.train.env]] taskset block (aske + null harness +
 # cross-check + reward knobs + tracker_output_dir) is generated per-run by
-# train.sh and merged in as a second `@` file — mirroring the old
+# train_updated.sh and merged in as a second `@` file — mirroring the old
 # base.toml + env_config.toml flow. For a manual one-off run, append your own
-# env TOML: `rl @ this.toml @ my_env.toml ...` (see train.sh for the shape).
+# env TOML: `rl @ this.toml @ my_env.toml ...` (see train_updated.sh for the shape).
 
 # ------------------------------- inference -------------------------------
 [inference]

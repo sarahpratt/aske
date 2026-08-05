@@ -100,7 +100,7 @@ print(f'  ✓ prime_rl  ({prime_rl.__name__})')"
                     || echo "  ✗ rl binary NOT found"
 
 echo
-echo "Done. train.sh will call $PRIME_RL_DIR/.venv/bin/rl directly."
+echo "Done. train_updated.sh / train_original.sh will call $PRIME_RL_DIR/.venv/bin/rl directly."
 echo
 echo "NEXT (clean-first): do NOT blindly re-apply the old patches. vllm 0.24 +"
 echo "      prime-rl now have native Qwen3.5 support, so most of the old"

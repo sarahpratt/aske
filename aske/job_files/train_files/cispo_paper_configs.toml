@@ -13,20 +13,15 @@
 # schema so the paper setup can be re-run on the current stack; it is a faithful
 # port, not the original config file.
 #
-# Env-side paper settings (these flow through train.sh, which generates the
-# [[orchestrator.train.env]] taskset block per run — pass them as env vars):
-#   RL_TOML=.../cispo_paper_configs.toml \
-#   LR=1e-6 \
-#   FORMAT_PENALTY=-0.05 \            # paper: -0.05 per malformed turn
-#   USE_LLM_EQUIV_CHECK=false \       # paper: NO LLM equivalence checking
-#   CROSS_CHECK=train \               # paper: single self-check answer key (the
-#                                     #   policy's own weights grade the boundary models)
-#   DIVERSITY_BONUS_ALPHA=1.0 \       # paper: alpha=1.0 (k=5 NN, 5000 buffer, gated on calibration)
-#   MAX_TURNS=4 \                     # 3 probing rounds + 1 final question
-#   MAX_QUESTIONER_TOKENS=4000 \      # paper: questioner capped at 4000 during probing
-#   MAX_BOUNDARY_TOKENS_PROBE=3000 MAX_BOUNDARY_TOKENS_FINAL=3000 \
-#   ./train.sh
-# (TOO_EASY_REWARD=0.2 / TOO_HARD_PENALTY=-0.2 are already the defaults.)
+# RUN VIA scripts/train_original.sh — it selects this file AND applies the
+# paper's env-side settings (the [[orchestrator.train.env]] taskset block is
+# generated per-run by the train script, so those knobs live there, not here):
+#   no LLM equivalence checking, single self-check cross-check model
+#   (the policy's own weights grade the boundary models), format penalty
+#   -0.05 per malformed turn, diversity alpha 1.0 (k=5 NN, 5000 buffer,
+#   gated on calibration), 4 turns (3 probing + 1 final), questioner capped
+#   at 4000 tokens, boundary models at 3000, calibrated +1.0 / too-easy
+#   +0.2 / too-hard -0.2.
 # 3 seeds, varying rollout-example ordering + the inference sampling seed
 # (SEED=0/1/2 -> --inference.seed).
 
@@ -35,12 +30,12 @@ seq_len = 24576
 
 [deployment]
 # Paper split: 11 H200s = 4 trainer + 4 inference (+ 3 for the solver fleet,
-# launched separately). train.sh overrides via NUM_TRAIN_GPUS / NUM_INFER_GPUS.
+# launched separately). The train script overrides via NUM_TRAIN_GPUS / NUM_INFER_GPUS.
 num_train_gpus = 4
 num_infer_gpus = 4
 
 [model]
-name = "Qwen/Qwen3.5-4B"  # placeholder — overridden by train.sh via QUESTIONER_MODEL_PATH
+name = "Qwen/Qwen3.5-4B"  # placeholder — overridden by the train script via QUESTIONER_MODEL_PATH
 
 [model.vlm]
 vision_encoder_attr = "model.visual"
@@ -61,7 +56,7 @@ project = "aske"
 dist_timeout_seconds = 3600
 
 [trainer.tokenizer]
-name = "Qwen/Qwen3.5-4B"  # placeholder — overridden by train.sh via QUESTIONER_MODEL_PATH
+name = "Qwen/Qwen3.5-4B"  # placeholder — overridden by the train script via QUESTIONER_MODEL_PATH
 
 [trainer.model]
 impl = "auto"
@@ -90,7 +85,7 @@ normalize_per_sequence = false   # per-token normalization
 
 [trainer.optim]
 type = "adamw"
-lr = 1e-6            # overridden by train.sh's $LR (set LR=1e-6 for the paper setup)
+lr = 1e-6            # train_original.sh defaults $LR to 1e-6
 weight_decay = 0.01
 max_norm = 1.0
 betas1 = 0.9
@@ -116,8 +111,8 @@ enable_thinking = false
 samples = false
 
 # Questioner sampling: temp 1.0, thinking disabled. max_completion_tokens is the
-# v1 uniform per-turn cap (paper: 4000 during probing) — train.sh overrides it
-# via MAX_QUESTIONER_TOKENS.
+# v1 uniform per-turn cap (paper: 4000 during probing) — the train script overrides it
+# via MAX_QUESTIONER_TOKENS (train_original.sh defaults it to 4000).
 [orchestrator.train.sampling]
 temperature = 1.0
 max_completion_tokens = 4000
@@ -131,7 +126,7 @@ enable_thinking = false
 
 # NOTE: the [[orchestrator.train.env]] taskset block (aske + null harness +
 # cross-check + reward knobs + tracker_output_dir) is generated per-run by
-# train.sh and merged in as a second `@` file — see the env-var block in the
+# the train script and merged in as a second `@` file — see the env-var block in the
 # header for the paper's env-side settings.
 
 # ------------------------------- inference -------------------------------
