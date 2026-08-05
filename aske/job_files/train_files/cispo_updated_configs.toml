@@ -1,14 +1,10 @@
-# ASKE v1 training config — bs512 / lr5e-7 variant of cispo_warm20_lr1_nofilt_offpol4_v1
-# (2x batch: 32 groups of 16 per step; halved LR). Native verifiers-v1 env (aske) on the new prime-rl
-# schema (prime-rl d057446). Consolidates the old two-file flow
-# (cispo_warm20_lr1_nofilt_offpol4.toml + env_config.toml) into one, migrated to
-# the new schema, with the v1 wiring (aske taskset, null harness, cross-check
-# solver, uniform questioner max_tokens, wandb=aske, keep_interval).
+# ASKE training config — UPDATED settings (current best run: bs512, lr 5e-7,
+# warmup 20, 500 steps, off-policy 4). This is train.sh's default RL_TOML.
+# For the exact configuration used in the paper, see cispo_paper_configs.toml.
 #
-# Run (mirrors your old launch; per-run bits stay on the CLI):
-#   uv run rl @ cispo_warm20_lr1_nofilt_offpol4.toml \
-#     --output-dir outputs/<run> \
-#     --wandb.name <run>
+# The [[orchestrator.train.env]] taskset block (reward shaping, cross-check,
+# equiv check, diversity bonus, token budgets) is generated per-run by train.sh
+# from its env vars and layered on top as a second `@` file.
 
 max_steps = 500
 seq_len = 24576

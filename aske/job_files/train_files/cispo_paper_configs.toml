@@ -1,0 +1,146 @@
+# ASKE training config — PAPER settings (Sec 5.1 / App E). Faithful port of the
+# hyperparameters used for the paper's training runs: CISPO eps 0.75/3.0, KL 0,
+# AdamW lr 1e-6 / wd 0.01 / clip 1.0, linear warmup 60 no decay, batch 256 with
+# group size 16 (16 boundary-pair examples per step), 200 optimizer steps,
+# at most one off-policy trainer update, seq 24576 (trainer) / 32768 (inference),
+# fp32 optimizer state CPU-offloaded, FlashAttention-3, activation checkpointing
+# on every block, sampling temp 1.0 with thinking disabled.
+#
+# ⚠ PROVENANCE: the paper runs were trained on an OLD stack — prime-rl commit
+# 6f655457a8ee9787ecf42fe5907ebb6a9ce48aad (2026-04-18) with verifiers 0.1.12
+# (pre-v1) and vLLM 0.18.0 — not the modernized prime-rl/verifiers-v1 stack this
+# repo ships. This file re-expresses those hyperparameters in the new config
+# schema so the paper setup can be re-run on the current stack; it is a faithful
+# port, not the original config file.
+#
+# Env-side paper settings (these flow through train.sh, which generates the
+# [[orchestrator.train.env]] taskset block per run — pass them as env vars):
+#   RL_TOML=.../cispo_paper_configs.toml \
+#   LR=1e-6 \
+#   FORMAT_PENALTY=-0.05 \            # paper: -0.05 per malformed turn
+#   USE_LLM_EQUIV_CHECK=false \       # paper: NO LLM equivalence checking
+#   CROSS_CHECK=train \               # paper: single self-check answer key (the
+#                                     #   policy's own weights grade the boundary models)
+#   DIVERSITY_BONUS_ALPHA=1.0 \       # paper: alpha=1.0 (k=5 NN, 5000 buffer, gated on calibration)
+#   MAX_TURNS=4 \                     # 3 probing rounds + 1 final question
+#   MAX_QUESTIONER_TOKENS=4000 \      # paper: questioner capped at 4000 during probing
+#   MAX_BOUNDARY_TOKENS_PROBE=3000 MAX_BOUNDARY_TOKENS_FINAL=3000 \
+#   ./train.sh
+# (TOO_EASY_REWARD=0.2 / TOO_HARD_PENALTY=-0.2 are already the defaults.)
+# 3 seeds, varying rollout-example ordering + the inference sampling seed
+# (SEED=0/1/2 -> --inference.seed).
+
+max_steps = 200
+seq_len = 24576
+
+[deployment]
+# Paper split: 11 H200s = 4 trainer + 4 inference (+ 3 for the solver fleet,
+# launched separately). train.sh overrides via NUM_TRAIN_GPUS / NUM_INFER_GPUS.
+num_train_gpus = 4
+num_infer_gpus = 4
+
+[model]
+name = "Qwen/Qwen3.5-4B"  # placeholder — overridden by train.sh via QUESTIONER_MODEL_PATH
+
+[model.vlm]
+vision_encoder_attr = "model.visual"
+language_model_attr = "model.language_model"
+freeze_vision_encoder = true
+
+# Full ckpts off (GPFS NCCL watchdog); broadcasts retained via keep_interval.
+[ckpt]
+keep_last = 4
+interval = 99999
+
+[wandb]
+project = "aske"
+# name comes from --wandb.name on the CLI
+
+# ------------------------------- trainer -------------------------------
+[trainer]
+dist_timeout_seconds = 3600
+
+[trainer.tokenizer]
+name = "Qwen/Qwen3.5-4B"  # placeholder — overridden by train.sh via QUESTIONER_MODEL_PATH
+
+[trainer.model]
+impl = "auto"
+attn = "flash_attention_3"
+optimization_dtype = "float32"   # fp32 master weights + un-tied fp32 LM head
+optim_cpu_offload = true         # paper: fp32 optimizer state held on CPU
+
+[trainer.model.ac]
+freq = 1   # paper: activation checkpointing on every transformer block
+
+[weight_broadcast]
+type = "filesystem"
+keep_interval = 25
+
+# CISPO importance-clipped surrogate: asymmetric clip 0.75/3.0, KL coeff 0,
+# loss normalized per-token across the batch.
+[trainer.loss]
+type = "custom"
+import_path = "job_files.train_files.cispo_loss.cispo_loss_fn"   # importable from cwd=aske/aske
+[trainer.loss.kwargs]
+eps_low = 0.75
+eps_high = 3.0
+kl_tau = 0.0
+kl_estimator = "log_r_squared"
+normalize_per_sequence = false   # per-token normalization
+
+[trainer.optim]
+type = "adamw"
+lr = 1e-6            # overridden by train.sh's $LR (set LR=1e-6 for the paper setup)
+weight_decay = 0.01
+max_norm = 1.0
+betas1 = 0.9
+betas2 = 0.999
+
+[trainer.scheduler]
+type = "linear"
+warmup_steps = 60    # paper: linear warmup 60 steps, no decay after
+decay_steps = 0
+
+# ----------------------------- orchestrator -----------------------------
+[orchestrator]
+batch_size = 256          # 16 groups of 16 per optimizer step
+group_size = 16
+max_off_policy_steps = 1  # paper: at most one trainer update before rollouts re-score
+
+# MUST be "qwen3.5", not "default" (Qwen3.5's template rejects system-only renders).
+[orchestrator.renderer]
+name = "qwen3.5"
+enable_thinking = false
+
+[orchestrator.wandb.log_extras]
+samples = false
+
+# Questioner sampling: temp 1.0, thinking disabled. max_completion_tokens is the
+# v1 uniform per-turn cap (paper: 4000 during probing) — train.sh overrides it
+# via MAX_QUESTIONER_TOKENS.
+[orchestrator.train.sampling]
+temperature = 1.0
+max_completion_tokens = 4000
+
+[orchestrator.train.sampling.extra_body]
+stop = ["<|im_end|>"]
+min_tokens = 1
+
+[orchestrator.train.sampling.extra_body.chat_template_kwargs]
+enable_thinking = false
+
+# NOTE: the [[orchestrator.train.env]] taskset block (aske + null harness +
+# cross-check + reward knobs + tracker_output_dir) is generated per-run by
+# train.sh and merged in as a second `@` file — see the env-var block in the
+# header for the paper's env-side settings.
+
+# ------------------------------- inference -------------------------------
+[inference]
+gpu_memory_utilization = 0.9
+seed = 0
+
+[inference.server]
+port = 18000
+
+[inference.model]
+max_model_len = 32768

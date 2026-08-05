@@ -48,7 +48,8 @@ aske/
 │   └── downstream_eval.sh       # downstream math benchmark entry point
 ├── job_files/train_files/
 │   ├── cispo_loss.py            # custom CISPO trainer loss, loaded by prime-rl
-│   ├── cispo_*.toml             # prime-rl base configs (warmup/LR/batch variants)
+│   ├── cispo_updated_configs.toml  # current best RL config (train.sh default)
+│   ├── cispo_paper_configs.toml    # exact paper hyperparameters (see its header)
 │   └── install_prime_rl.sh      # one-time prime-rl clone + venv + env install
 ├── model_sets/                  # solver endpoint TOMLs (auto-written by serve_solvers)
 ├── evals/                       # eval_math.py + sharded runner + LLM-judge regrade
@@ -139,7 +140,7 @@ source secrets.sh
 ```
 
 `train.sh` reads the solver TOML, generates a per-run env config, layers it on
-the base RL config (`job_files/train_files/cispo_warm20_lr05_bs512_nofilt_offpol4.toml`
+the base RL config (`job_files/train_files/cispo_updated_configs.toml`
 by default, override with `RL_TOML=...`), and launches `rl`. Key knobs (env
 vars; anything trailing on the command line passes through to `rl`):
 
