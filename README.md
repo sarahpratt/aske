@@ -1,6 +1,6 @@
 # ASKE
 
-![ASKE environment](aske/fig/env.png)
+![ASKE pipeline](aske/fig/pipeline.png)
 
 ASKE is a multi-turn RL environment where a *questioner* model probes two
 *solver* models of differing ability, then commits to a final question
