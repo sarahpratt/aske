@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ask-E Answer-Key Robustness</title>
+<title>Ask-E Cross-Check Robustness</title>
 <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
 <link rel="stylesheet" href="styles.css">
 <style>
@@ -37,7 +37,7 @@
 <body>
 <div class="container">
     <div class="header">
-        <h1>Answer-Key Robustness (Rebuttal)</h1>
+        <h1>Cross-Check Robustness (Rebuttal)</h1>
         <p>Original grading vs LLM equivalence check, Claude Opus 5 key, and 3-Gemini consensus</p>
     </div>
     <div class="nav-bar">
@@ -46,7 +46,7 @@
 
     <div class="section">
         <h2>Outcome distributions under four gradings</h2>
-        <p class="sub">Per questioner: the original answer key (Gemini 3.1 Pro), original + LLM equivalence
+        <p class="sub">Per questioner: the original cross-check (Gemini 3.1 Pro), original + LLM equivalence
         check (parser false-negatives promoted), the Claude Opus 5 key + its own LLM check, and the consensus
         of 3 Gemini keys (original + 2 independent reruns, each with its LLM check; a rollout whose keys
         disagree is "Key Inconsistent").</p>
@@ -54,7 +54,7 @@
     </div>
 
     <div class="section">
-        <h2>Answer-key agreement (answer level, all rollouts)</h2>
+        <h2>Cross-check agreement (answer level, all rollouts)</h2>
         <p class="sub">Do the 3 Gemini keys (original + 2 independent reruns) give the same final answer?
         "symbolic" = math-verify equivalence; "+ LLM" = after LLM adjudication of symbolic disagreements
         (Gemini 3.1 Pro judge, temp 0). No-question rollouts count as agreeing.</p>
@@ -82,7 +82,7 @@
             <img src="plots/benchmark_pairwise_direction.png" alt="one-sidedness of calibrated wins">
             <img src="plots/benchmark_pairwise_weaker_wins.png" alt="weaker-model wins">
             <img src="plots/benchmark_pairwise_win_grid.png" alt="win splits by calibrated count">
-            <img src="plots/answer_key_agreement.png" alt="pairwise key agreement">
+            <img src="plots/answer_key_agreement.png" alt="pairwise cross-check agreement">
             <img src="plots/gemini_vs_opus_scatter.png" alt="scores under gemini vs opus keys">
         </div>
     </div>

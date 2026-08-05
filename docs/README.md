@@ -1,7 +1,7 @@
 # Ask-E Rebuttal Viewer
 
 Self-contained package: the Ask-E eval dashboards (5 main t=5 runs) plus the
-answer-key robustness analyses from the rebuttal.
+cross-check robustness analyses from the rebuttal.
 
 ## Run
 

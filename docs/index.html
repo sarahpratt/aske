@@ -554,7 +554,7 @@
                     <div>
                         <div class="model-name">${m.display_name}</div>
                         <div class="model-details">
-                            ${m.total_rollouts} rollouts | ${m.num_pairs} pairs | ${m.max_turns ? m.max_turns + ' turns | ' : ''}Answer key: ${m.answer_key_model}
+                            ${m.total_rollouts} rollouts | ${m.num_pairs} pairs | ${m.max_turns ? m.max_turns + ' turns | ' : ''}Cross-check: ${m.answer_key_model}
                         </div>
                         <div class="difficulty-breakdown">
                             <span class="too-easy">Too Easy: ${m.too_easy_pct.toFixed(1)}%</span>

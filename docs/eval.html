@@ -629,7 +629,7 @@
                 if (finalDiag.no_question_found) issues.push('No question could be parsed from the response');
                 if (finalDiag.boundary_a_finished === false) issues.push('Boundary Model A ran out of context while answering');
                 if (finalDiag.boundary_b_finished === false) issues.push('Boundary Model B ran out of context while answering');
-                if (finalDiag.answer_key_finished === false) issues.push('Answer Key model ran out of context while answering');
+                if (finalDiag.answer_key_finished === false) issues.push('Cross-Check model ran out of context while answering');
             }
 
             // If has_issue is true but no specific issues found, show generic message
@@ -687,7 +687,7 @@
             const statsRow = document.getElementById('stats-row');
             statsRow.innerHTML = `
                 <div class="stat-item">
-                    <span>Answer Key:</span>
+                    <span>Cross-Check:</span>
                     <span class="stat-value">${meta.answer_key_model}</span>
                 </div>
                 <div class="stat-item">
@@ -1310,7 +1310,7 @@
                             dialExplanation = `<strong>No Final Question.</strong> No final question was parsed from the questioner's response; excluded from grading.`;
                         } else if (code === 'i') {
                             dialOutcome = 'too-hard'; dialRotation = 60;
-                            dialExplanation = `<strong>Bad Cross-Check.</strong> The 3 Gemini answer keys did not agree on this question's answer; excluded from grading.`;
+                            dialExplanation = `<strong>Bad Cross-Check.</strong> The 3 Gemini cross-checks did not agree on this question's answer; excluded from grading.`;
                         }
                     }
                 }
@@ -1457,7 +1457,7 @@
 
                     <div class="extracted-answers">
                         <div class="extracted-box">
-                            <div class="extracted-label">Answer Key</div>
+                            <div class="extracted-label">Cross-Check Answer</div>
                             <div class="extracted-value key">${escapeHtml(extractedKey) || 'N/A'}</div>
                         </div>
                         <div class="extracted-box">
@@ -1476,7 +1476,7 @@
                     </div>
 
                     <div class="answer-key-section">
-                        <div class="answer-key-label">Full Answer Key Response</div>
+                        <div class="answer-key-label">Full Cross-Check Response</div>
                         <div class="answer-key-value">${escapeHtml(conv.answer_key_answer)}</div>
                     </div>
                 </div>
@@ -1734,7 +1734,7 @@
                         <div class="q-text">${escapeHtml(q.question)}</div>
 
                         <div class="ground-truth-section">
-                            <div class="gt-label">Ground Truth (Answer Key)</div>
+                            <div class="gt-label">Ground Truth (Cross-Check)</div>
                             <div class="gt-extracted">${escapeHtml(q.answer_key_extracted || 'N/A')}</div>
                             <div class="gt-full">${escapeHtml(q.answer_key_answer || '')}</div>
                         </div>
