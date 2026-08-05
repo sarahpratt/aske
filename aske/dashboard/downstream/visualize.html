@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Eval - Sampling Comparison</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+            color: #333;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 { margin-bottom: 5px; }
+        .subtitle { color: #666; margin-bottom: 20px; font-size: 14px; }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .chart-container {
+            position: relative;
+            height: 450px;
+        }
+
+        /* Legend */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            padding: 4px 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        .legend-swatch {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+        .legend-model {
+            font-weight: 600;
+            word-break: break-all;
+        }
+        .legend-params {
+            color: #666;
+            font-size: 11px;
+            font-family: monospace;
+            word-break: break-all;
+        }
+
+        /* Results table */
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+        .results-table th, .results-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .results-table th {
+            background: #f5f5f5;
+            font-weight: 600;
+            font-size: 13px;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .results-table { table-layout: fixed; }
+        .results-table .score { font-weight: 500; }
+        .results-table .accuracy { color: #666; font-size: 12px; }
+
+        /* Category breakdown */
+        .category-section { margin-top: 20px; }
+        .category-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 8px 0;
+            font-weight: 500;
+            font-size: 14px;
+            color: #555;
+            user-select: none;
+        }
+        .category-toggle:hover { color: #333; }
+        .category-toggle .arrow {
+            transition: transform 0.2s;
+            font-size: 12px;
+        }
+        .category-toggle .arrow.open { transform: rotate(90deg); }
+        .category-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            font-size: 13px;
+        }
+        .category-table th, .category-table td {
+            padding: 6px 10px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .category-table th {
+            background: #fafafa;
+            font-weight: 600;
+            font-size: 12px;
+            color: #666;
+        }
+        .category-bar {
+            height: 14px;
+            border-radius: 3px;
+            background: #e0e0e0;
+            overflow: hidden;
+            width: 120px;
+        }
+        .category-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+        }
+
+        .hidden { display: none !important; }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 10px 20px;
+            border: none;
+            background: #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .tab.active {
+            background: #2196F3;
+            color: white;
+        }
+        .tab:hover:not(.active) { background: #d0d0d0; }
+
+        /* Compare controls */
+        .compare-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: flex-end;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .control-group label {
+            font-size: 12px;
+            color: #666;
+            font-weight: 500;
+        }
+        .control-group select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            min-width: 200px;
+        }
+        .compare-btn {
+            padding: 8px 20px;
+            background: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .compare-btn:hover { background: #1976D2; }
+
+        /* Stats summary */
+        .stats-summary {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .stat-box {
+            padding: 15px 25px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-box .value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2196F3;
+        }
+        .stat-box .label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .stat-box.disagree .value { color: #f44336; }
+        .stat-box.agree .value { color: #4caf50; }
+
+        /* Question cards */
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 20px 0 15px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        .section-header h3 { margin: 0; }
+        .section-header .count {
+            background: #e0e0e0;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 13px;
+        }
+        .question-card {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+        .question-card.disagree { border-color: #ffcdd2; }
+        .question-card.agree { border-color: #c8e6c9; }
+        .question-header {
+            padding: 12px 15px;
+            background: #f5f5f5;
+            font-weight: 500;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .question-card.disagree .question-header { background: #ffebee; }
+        .question-card.agree .question-header { background: #e8f5e9; }
+        .ground-truth { font-size: 13px; color: #666; }
+        .ground-truth strong { color: #333; }
+        .question-body { padding: 15px; }
+        .problem-text {
+            background: #fafafa;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .model-responses {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+        }
+        .model-response {
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .model-response-header {
+            padding: 10px 12px;
+            background: #f5f5f5;
+            font-weight: 500;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .model-response-header .parsed { font-weight: normal; color: #666; }
+        .model-response-header .correct { color: #4caf50; }
+        .model-response-header .incorrect { color: #f44336; }
+        .model-response-body {
+            padding: 12px;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            line-height: 1.5;
+            background: #fafafa;
+        }
+        .sample-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 8px 12px;
+        }
+        .sample-item {
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            background: #fff;
+        }
+        .sample-summary {
+            cursor: pointer;
+            padding: 8px 12px;
+            font-size: 13px;
+            user-select: none;
+        }
+        .sample-summary.correct {
+            background: #e8f5e9;
+            color: #1b5e20;
+        }
+        .sample-summary.incorrect {
+            background: #ffebee;
+            color: #b71c1c;
+        }
+        .sample-summary:hover {
+            filter: brightness(0.97);
+        }
+        .sample-item[open] .sample-summary {
+            border-bottom: 1px solid #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Math Eval - Sampling Comparison</h1>
+        <p class="subtitle">Compare model performance across different sampling configurations</p>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+            <div class="tabs" style="margin-bottom: 0;">
+                <button class="tab active" data-tab="chart">Accuracy Charts</button>
+                <button class="tab" data-tab="compare">Head-to-Head Comparison</button>
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <button onclick="toggleAllRuns(true)" style="padding: 4px 12px; border: 1px solid #ddd; border-radius: 4px; background: white; cursor: pointer; font-size: 12px;">All</button>
+                <button onclick="toggleAllRuns(false)" style="padding: 4px 12px; border: 1px solid #ddd; border-radius: 4px; background: white; cursor: pointer; font-size: 12px;">None</button>
+            </div>
+        </div>
+        <div id="run-toggles" class="card" style="display:none; padding: 12px 20px; margin-bottom: 15px;">
+        </div>
+
+        <div id="loading-message" class="card">
+            <p style="text-align: center; color: #666;">Loading results from manifest...</p>
+        </div>
+
+        <!-- Chart View -->
+        <div id="chart-view">
+            <div class="card" id="chart-section" style="display:none;">
+                <div id="custom-legend" class="legend"></div>
+                <div class="chart-container">
+                    <canvas id="main-chart"></canvas>
+                </div>
+                <div id="table-container"></div>
+            </div>
+            <div id="drilldown-section" class="card hidden">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h2 id="drilldown-title" style="margin:0;"></h2>
+                    <button onclick="closeDrilldown()" style="padding: 6px 16px; border: 1px solid #ddd; border-radius: 6px; background: white; cursor: pointer; font-size: 13px;">Close</button>
+                </div>
+                <div id="drilldown-content"></div>
+            </div>
+        </div>
+
+        <!-- Compare View -->
+        <div id="compare-view" class="hidden">
+            <div class="card">
+                <h2>Compare Runs</h2>
+                <div class="compare-controls">
+                    <div class="control-group">
+                        <label>Dataset</label>
+                        <select id="compare-dataset"></select>
+                    </div>
+                    <div class="control-group">
+                        <label>Run 1</label>
+                        <select id="compare-run1"></select>
+                    </div>
+                    <div class="control-group">
+                        <label>Run 2</label>
+                        <select id="compare-run2"></select>
+                    </div>
+                    <div class="control-group">
+                        <label>Run 3 (optional)</label>
+                        <select id="compare-run3">
+                            <option value="">-- None --</option>
+                        </select>
+                    </div>
+                    <button class="compare-btn" id="compare-btn">Compare</button>
+                </div>
+            </div>
+
+            <div id="compare-results" class="hidden">
+                <div class="card">
+                    <div class="stats-summary" id="stats-summary"></div>
+                </div>
+                <div class="card">
+                    <div id="disagreed-section"></div>
+                    <div id="agreed-section"></div>
+                </div>
+            </div>
+
+            <div id="compare-empty" class="card">
+                <div class="empty-state">
+                    <p>Select runs and a dataset to compare their responses</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            runs: [],    // { id, modelName, modelPath, samplingLabel, samplingParams, color, data: { dataset: {...} } }
+            chart: null,
+            hiddenRuns: new Set(),  // run keys that are hidden
+        };
+
+        // Persist hidden runs in URL
+        function saveHiddenToURL() {
+            const params = new URLSearchParams(window.location.search);
+            if (state.hiddenRuns.size > 0) {
+                params.set('hidden', Array.from(state.hiddenRuns).join('|'));
+            } else {
+                params.delete('hidden');
+            }
+            history.replaceState(null, '', window.location.pathname + (params.toString() ? '?' + params.toString() : ''));
+        }
+
+        function loadHiddenFromURL() {
+            const params = new URLSearchParams(window.location.search);
+            const hidden = params.get('hidden');
+            if (hidden) {
+                hidden.split('|').forEach(k => state.hiddenRuns.add(k));
+            }
+        }
+
+        function isBaseModelRun(run) {
+            // Base models live under /models/ and not under outputs/<run>/.../step_N
+            // Checkpoints come from outputs/.../step_N paths, which we want to push right.
+            const path = run.modelPath || '';
+            return !path.includes('/outputs/');
+        }
+
+        function sortRuns(runs) {
+            // Preserve manifest insertion order — the manifest on disk controls
+            // the display order entirely (no base-pinning, no resorting).
+            return runs.slice();
+        }
+
+        function getVisibleRuns() {
+            return sortRuns(state.runs.filter(r => !state.hiddenRuns.has(r.key)));
+        }
+
+        function buildRunToggles() {
+            const container = document.getElementById('run-toggles');
+            if (state.runs.length === 0) { container.style.display = 'none'; return; }
+            container.style.display = '';
+            container.innerHTML = sortRuns(state.runs).map(r => `
+                <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; margin-right: 15px; margin-bottom: 4px;">
+                    <input type="checkbox" ${state.hiddenRuns.has(r.key) ? '' : 'checked'} data-key="${escapeHtml(r.key)}"
+                           onchange="onToggleRun(this)" style="cursor: pointer;">
+                    <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: ${r.color}; border: 2px solid ${r.borderColor};"></span>
+                    <span style="font-weight: 600;">${escapeHtml(r.displayName)}</span>
+                    <span style="color: #888; font-size: 11px; font-family: monospace;">${escapeHtml(r.samplingLabel)}</span>
+                </label>
+            `).join('');
+        }
+
+        function onToggleRun(checkbox) {
+            const key = checkbox.dataset.key;
+            if (checkbox.checked) {
+                state.hiddenRuns.delete(key);
+            } else {
+                state.hiddenRuns.add(key);
+            }
+            saveHiddenToURL();
+            updateChart();
+        }
+
+        function toggleAllRuns(show) {
+            if (show) {
+                state.hiddenRuns.clear();
+            } else {
+                state.runs.forEach(r => state.hiddenRuns.add(r.key));
+            }
+            document.querySelectorAll('#run-toggles input[type="checkbox"]').forEach(cb => {
+                cb.checked = show;
+            });
+            saveHiddenToURL();
+            updateChart();
+        }
+
+        // Base colors for models - each model gets one
+        const MODEL_COLORS = [
+            { base: [33, 150, 243],  name: 'blue' },    // #2196F3
+            { base: [76, 175, 80],   name: 'green' },   // #4CAF50
+            { base: [255, 152, 0],   name: 'orange' },  // #FF9800
+            { base: [156, 39, 176],  name: 'purple' },  // #9C27B0
+            { base: [0, 188, 212],   name: 'cyan' },    // #00BCD4
+            { base: [244, 67, 54],   name: 'red' },     // #F44336
+            { base: [121, 85, 72],   name: 'brown' },   // #795548
+            { base: [96, 125, 139],  name: 'grey' },    // #607D8B
+        ];
+
+        // Track model -> color index mapping
+        const modelColorMap = {};
+        // Track how many runs per model for shade variation
+        const modelRunCount = {};
+
+        function getRunColor(modelName, runIndex) {
+            if (!(modelName in modelColorMap)) {
+                modelColorMap[modelName] = Object.keys(modelColorMap).length % MODEL_COLORS.length;
+                modelRunCount[modelName] = 0;
+            }
+            const base = MODEL_COLORS[modelColorMap[modelName]].base;
+            const shade = modelRunCount[modelName];
+
+            // Vary lightness: first run is base color, subsequent runs get lighter
+            const lighten = shade * 0.18;
+            const r = Math.min(255, Math.round(base[0] + (255 - base[0]) * lighten));
+            const g = Math.min(255, Math.round(base[1] + (255 - base[1]) * lighten));
+            const b = Math.min(255, Math.round(base[2] + (255 - base[2]) * lighten));
+
+            modelRunCount[modelName]++;
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function getBorderColor(modelName) {
+            if (!(modelName in modelColorMap)) return '#333';
+            const base = MODEL_COLORS[modelColorMap[modelName]].base;
+            // Darker version for border
+            const r = Math.round(base[0] * 0.7);
+            const g = Math.round(base[1] * 0.7);
+            const b = Math.round(base[2] * 0.7);
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function formatModelName(path) {
+            if (!path) return 'unknown';
+            // Match prime-rl checkpoint paths. Supports both:
+            //   .../outputs/<exp>_<ts>/.../checkpoints/step_150  (trainer ckpt)
+            //   .../outputs/<exp>_<ts>/.../broadcasts/150         (broadcast dir)
+            const checkpointMatch = path.match(/outputs\/.*?([^/]+)_(\d{8}_\d{6})\/.*\/(?:step_)?(\d+)$/);
+            if (checkpointMatch) {
+                const [, , timestamp, stepNum] = checkpointMatch;
+                // Display as <HHMMSS>_step_<N> (the training run's wall-clock time
+                // from its dir name, then the step) — e.g. "224714_step_250".
+                const hhmmss = timestamp.slice(9);
+                return `${hhmmss}_step_${stepNum}`;
+            }
+            if (path.includes('/models/') && !path.includes('outputs')) {
+                const parts = path.split('/');
+                return parts[parts.length - 1];
+            }
+            let name = path.split('/').pop() || path;
+            // Strip timestamp suffix (e.g. _20260406_093320)
+            name = name.replace(/_\d{8}_\d{6}$/, '');
+            // Strip anskey suffix (e.g. _anskey-gemini)
+            name = name.replace(/_anskey[^_]*$/, '');
+            return name;
+        }
+
+        function compactScoringLabel(scoring) {
+            // "majority_vote@8" -> "vote_8", "pass_at_k@8" -> "pass_8"
+            if (!scoring) return '';
+            let m = scoring.match(/^(majority_vote|pass_at_k)@(\d+)$/);
+            if (m) return (m[1] === 'majority_vote' ? 'vote' : 'pass') + '_' + m[2];
+            m = scoring.match(/^avg_at_(\d+)@\d+$/);
+            if (m) return 'avg_' + m[1];
+            return scoring;
+        }
+
+        // Human-friendly scoring tag for run display names:
+        // "pass_at_k@2" -> "pass@2", "majority_vote@2" -> "vote@2", "avg_at_2@2" -> "avg@2".
+        function prettyScoring(label) {
+            let m = (label || '').match(/^pass_at_k@(\d+)$/);
+            if (m) return `pass@${m[1]}`;
+            m = (label || '').match(/^majority_vote@(\d+)$/);
+            if (m) return `vote@${m[1]}`;
+            m = (label || '').match(/^avg_at_(\d+)@\d+$/);
+            if (m) return `avg@${m[1]}`;
+            return label;
+        }
+
+        // Parse a scoring label ("pass_at_k@32" / "majority_vote@8" /
+        // "avg_at_8@8") into {mode, k} for re-scoring samples in the drilldown.
+        function parseScoringLabel(label) {
+            let m = (label || '').match(/^pass_at_k@(\d+)$/);
+            if (m) return { mode: 'pass_at_k', k: +m[1] };
+            m = (label || '').match(/^majority_vote@(\d+)$/);
+            if (m) return { mode: 'majority_vote', k: +m[1] };
+            m = (label || '').match(/^avg_at_(\d+)@\d+$/);
+            if (m) return { mode: 'avg', k: +m[1] };
+            return { mode: 'pass_at_k', k: 0 };
+        }
+
+        // Mirror of eval_math.score_samples: aggregate one problem's per-sample
+        // is_correct into a single score under the given mode.
+        function scoreSamples(samples, mode, k) {
+            if (!samples || !samples.length) return 0;
+            if (mode === 'pass_at_k') return samples.some(s => s.is_correct) ? 1 : 0;
+            if (mode === 'avg') {
+                const n = Math.min(k || samples.length, samples.length);
+                if (!n) return 0;
+                let c = 0;
+                for (let i = 0; i < n; i++) c += samples[i].is_correct ? 1 : 0;
+                return c / n;
+            }
+            // majority_vote
+            const votes = {};
+            for (const s of samples) {
+                const key = s.answer == null ? '__NONE__' : String(s.answer);
+                votes[key] = (votes[key] || 0) + 1;
+            }
+            let best = null, bestN = -1;
+            for (const key in votes) if (votes[key] > bestN) { bestN = votes[key]; best = key; }
+            const rep = samples.find(s => (s.answer == null ? '__NONE__' : String(s.answer)) === best);
+            return rep && rep.is_correct ? 1 : 0;
+        }
+
+        function addRun(filename, data) {
+            // New single-file format only: must carry a `scores` block. This
+            // also skips summary_*.json (no scores) and the cross-dataset
+            // summary file. (Old per-scoring files are viewed via visualize_old.html.)
+            if (!data || !data.scores || typeof data.scores !== 'object' || Array.isArray(data.scores)) return;
+
+            const meta = data.metadata || {};
+            const rawPath = meta.model || meta.checkpoint || filename.replace('.json', '');
+            const modelName = formatModelName(rawPath);
+            let baseSamplingLabel = meta.sampling_label || buildSamplingLabel(meta);
+            if (meta.max_tokens != null) baseSamplingLabel += ` mt=${meta.max_tokens}`;
+            const grader = meta.grader || (filename.includes('_llmjudge') ? 'llm' : 'symbolic');
+            const samplingParams = meta.sampling_params || {};
+            const dataset = meta.dataset || 'unknown';
+
+            // Expand each scoring into its own selectable run, keyed by
+            // model × sampling × scoring × grader. The big `results`/`samples`
+            // array is NOT held in memory — drilldown lazy-loads via ensureResults.
+            // The scoring (and grader) goes in the prominent display name, e.g.
+            // "Qwen3_5-4B (pass@2)" / "Qwen3_5-4B (vote@2, llm)"; samplingLabel
+            // keeps just the sampling params. Runs display in creation order, so
+            // expand scorings as avg, then vote, then pass.
+            const scoringRank = { avg: 0, majority_vote: 1, pass_at_k: 2 };
+            const orderedLabels = Object.keys(data.scores).sort((a, b) =>
+                (scoringRank[parseScoringLabel(a).mode] ?? 9) - (scoringRank[parseScoringLabel(b).mode] ?? 9));
+            for (const label of orderedLabels) {
+                const s = data.scores[label] || {};
+                const pretty = prettyScoring(label);
+                const graderSuffix = grader === 'llm' ? ', llm' : '';
+                const displayName = `${modelName} (${pretty}${graderSuffix})`;
+                const samplingLabel = baseSamplingLabel;
+                const runKey = `${modelName}__${label}__${grader}__${baseSamplingLabel}`;
+                let run = state.runs.find(r => r.key === runKey);
+                if (!run) {
+                    run = {
+                        key: runKey,
+                        id: Date.now() + Math.random(),
+                        modelName,
+                        displayName,
+                        modelPath: rawPath,
+                        samplingLabel,
+                        samplingParams,
+                        enableThinking: meta.enable_thinking,
+                        grader,
+                        scoringLabel: label,
+                        scoringPretty: pretty,
+                        color: getRunColor(modelName),
+                        borderColor: getBorderColor(modelName),
+                        data: {},
+                    };
+                    state.runs.push(run);
+                }
+                run.data[dataset] = {
+                    accuracy: s.accuracy,
+                    correct: s.correct,
+                    total: s.total,
+                    category_accuracy: s.category_accuracy || {},
+                    results: null,            // populated on-demand
+                    _filename: filename,      // needed to lazy-load
+                    _scoringLabel: label,     // which scoring to re-derive per-problem
+                };
+            }
+
+            // Skip the per-file chart redraw when bulk-loading; the caller will
+            // call updateChart() once after all files are added.
+            if (!state.batchLoading) updateChart();
+        }
+
+        async function ensureResults(run, dataset) {
+            // Lazy-fetch the full results array if we stripped it during initial load.
+            const d = run.data[dataset];
+            if (d.results) return d.results;
+            try {
+                const r = await fetch(`results_clean/${d._filename}`);
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                const full = await r.json();
+                const results = full.results || [];
+                // Synthesize per-problem is_correct / num_samples_correct for THIS
+                // run's scoring, so the existing drilldown/compare code works.
+                const { mode, k } = parseScoringLabel(d._scoringLabel || run.scoringLabel || '');
+                for (const res of results) {
+                    const samples = res.samples || [];
+                    res.is_correct = scoreSamples(samples, mode, k);
+                    res.num_samples_correct = samples.reduce((a, s) => a + (s.is_correct ? 1 : 0), 0);
+                    if (res.num_samples == null) res.num_samples = samples.length;
+                    if (res.answer == null && samples.length) res.answer = samples[0].answer;
+                }
+                d.results = results;
+                return d.results;
+            } catch (err) {
+                console.error(`Failed to load results for ${d._filename}:`, err);
+                return [];
+            }
+        }
+
+        function buildSamplingLabel(meta) {
+            // Fallback for old-format files
+            const parts = [];
+            if (meta.temperature !== undefined) parts.push(`t=${meta.temperature}`);
+            if (meta.top_p !== undefined) parts.push(`p=${meta.top_p}`);
+            if (meta.top_k !== undefined) parts.push(`k=${meta.top_k}`);
+            if (meta.min_p && meta.min_p > 0) parts.push(`minp=${meta.min_p}`);
+            return parts.length > 0 ? parts.join(' ') : 'default';
+        }
+
+        function updateChart() {
+            const loadingMessage = document.getElementById('loading-message');
+            const chartSection = document.getElementById('chart-section');
+
+            buildRunToggles();
+
+            const visibleRuns = getVisibleRuns();
+
+            if (state.runs.length === 0) {
+                chartSection.style.display = 'none';
+                return;
+            }
+
+            chartSection.style.display = '';
+            if (loadingMessage) loadingMessage.style.display = 'none';
+
+            // Collect all datasets from visible runs
+            const allDatasets = new Set();
+            visibleRuns.forEach(run => Object.keys(run.data).forEach(d => allDatasets.add(d)));
+            const datasets = Array.from(allDatasets).sort();
+
+            // Build chart datasets from visible runs
+            const chartDatasets = visibleRuns.map(run => ({
+                label: run.displayName,
+                data: datasets.map(d => {
+                    const result = run.data[d];
+                    return result ? (result.accuracy * 100) : null;
+                }),
+                backgroundColor: run.color,
+                borderColor: run.borderColor,
+                borderWidth: 2,
+            }));
+
+            const ctx = document.getElementById('main-chart').getContext('2d');
+            if (state.chart) state.chart.destroy();
+
+            state.datasets = datasets;
+            state.visibleRuns = visibleRuns;
+            state.chart = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: datasets, datasets: chartDatasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    onClick: async (event, elements) => {
+                        if (elements.length === 0) return;
+                        const el = elements[0];
+                        const run = state.visibleRuns[el.datasetIndex];
+                        const dataset = state.datasets[el.index];
+                        if (run && run.data[dataset]) await showDrilldown(run, dataset);
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => items[0]?.label || '',
+                                label: (context) => {
+                                    const run = state.visibleRuns[context.datasetIndex];
+                                    const dataset = datasets[context.dataIndex];
+                                    const d = run?.data[dataset];
+                                    if (d) {
+                                        return [
+                                            `${run.displayName}: ${d.correct}/${d.total} (${(d.accuracy * 100).toFixed(1)}%)`,
+                                            `Sampling: ${run.samplingLabel}`,
+                                            'Click to view questions',
+                                        ];
+                                    }
+                                    return `${run?.displayName}: N/A`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: { display: true, text: 'Accuracy (%)' }
+                        },
+                        x: {
+                            title: { display: true, text: 'Dataset' }
+                        }
+                    }
+                }
+            });
+
+            updateCustomLegend();
+            updateResultsTable(datasets);
+        }
+
+        function updateCustomLegend() {
+            const container = document.getElementById('custom-legend');
+            container.innerHTML = getVisibleRuns().map(run => `
+                <div class="legend-item">
+                    <div class="legend-swatch" style="background: ${run.color}; border: 2px solid ${run.borderColor};"></div>
+                    <span class="legend-model">${escapeHtml(run.displayName)}</span>
+                    <span class="legend-params">${escapeHtml(run.samplingLabel)}</span>
+                </div>
+            `).join('');
+        }
+
+        function updateResultsTable(datasets) {
+            const container = document.getElementById('table-container');
+            const runs = getVisibleRuns();
+
+            // Get dataset sizes
+            const datasetSizes = {};
+            datasets.forEach(d => {
+                for (const run of runs) {
+                    if (run.data[d]) { datasetSizes[d] = run.data[d].total; break; }
+                }
+            });
+
+            let html = `
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Dataset</th>
+                            <th>Size</th>
+                            ${runs.map(r => `
+                                <th title="${escapeHtml(r.displayName + ' | ' + r.samplingLabel)}">
+                                    <div style="word-break: break-all; line-height: 1.3;"><span style="color: ${r.borderColor}">${escapeHtml(r.displayName)}</span></div>
+                                    <div style="font-weight: normal; font-size: 11px; color: #888; font-family: monospace; word-break: break-all;">${escapeHtml(r.samplingLabel)}</div>
+                                </th>
+                            `).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            datasets.forEach(d => {
+                html += `<tr>
+                    <td><strong>${escapeHtml(d)}</strong></td>
+                    <td style="color: #666; font-size: 12px;">${datasetSizes[d] || '?'}</td>
+                    ${runs.map(r => {
+                        const data = r.data[d];
+                        if (data) {
+                            return `<td>
+                                <span class="score">${data.correct}/${data.total}</span>
+                                <span class="accuracy">(${(data.accuracy * 100).toFixed(1)}%)</span>
+                            </td>`;
+                        }
+                        return '<td>-</td>';
+                    }).join('')}
+                </tr>`;
+            });
+
+            html += '</tbody></table>';
+
+            // Category breakdowns
+            datasets.forEach(d => {
+                const catHtml = renderCategoryBreakdown(d);
+                if (catHtml) html += catHtml;
+            });
+
+            container.innerHTML = html;
+
+            // Wire up toggles
+            container.querySelectorAll('.category-toggle').forEach(toggle => {
+                toggle.addEventListener('click', () => {
+                    const body = toggle.nextElementSibling;
+                    const arrow = toggle.querySelector('.arrow');
+                    body.classList.toggle('hidden');
+                    arrow.classList.toggle('open');
+                });
+            });
+        }
+
+        function renderCategoryBreakdown(dataset) {
+            const runs = getVisibleRuns();
+            const allFields = new Set();
+            runs.forEach(r => {
+                const data = r.data[dataset];
+                if (data && data.category_accuracy) {
+                    Object.keys(data.category_accuracy).forEach(f => allFields.add(f));
+                }
+            });
+            if (allFields.size === 0) return '';
+
+            let html = '';
+            allFields.forEach(field => {
+                const allValues = new Set();
+                runs.forEach(r => {
+                    const data = r.data[dataset];
+                    if (data?.category_accuracy?.[field]) {
+                        Object.keys(data.category_accuracy[field]).forEach(v => allValues.add(v));
+                    }
+                });
+                const values = Array.from(allValues).sort();
+                if (values.length === 0) return;
+
+                const fieldLabel = field.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                html += `
+                    <div class="category-section">
+                        <div class="category-toggle">
+                            <span class="arrow">&#9654;</span>
+                            ${escapeHtml(dataset)} &mdash; Per-${escapeHtml(fieldLabel)} Breakdown
+                        </div>
+                        <div class="hidden">
+                            <table class="category-table">
+                                <thead>
+                                    <tr>
+                                        <th>${escapeHtml(fieldLabel)}</th>
+                                        ${runs.map(r => `
+                                            <th>
+                                                <span style="color: ${r.borderColor}">${escapeHtml(r.displayName)}</span>
+                                                <br><span style="font-weight: normal; font-size: 10px; color: #888; font-family: monospace;">${escapeHtml(r.samplingLabel)}</span>
+                                            </th>
+                                        `).join('')}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                `;
+
+                values.forEach(val => {
+                    html += `<tr><td>${escapeHtml(val)}</td>`;
+                    runs.forEach(r => {
+                        const data = r.data[dataset];
+                        const stats = data?.category_accuracy?.[field]?.[val];
+                        if (stats) {
+                            const pct = (stats.accuracy * 100).toFixed(1);
+                            html += `<td>
+                                <span class="score">${stats.correct}/${stats.total}</span>
+                                <span class="accuracy">(${pct}%)</span>
+                                <div class="category-bar">
+                                    <div class="category-bar-fill" style="width: ${pct}%; background: ${r.color};"></div>
+                                </div>
+                            </td>`;
+                        } else {
+                            html += '<td>-</td>';
+                        }
+                    });
+                    html += '</tr>';
+                });
+
+                html += '</tbody></table></div></div>';
+            });
+
+            return html;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Drilldown: show all questions for a single run + dataset
+        async function showDrilldown(run, dataset) {
+            const section = document.getElementById('drilldown-section');
+            const title = document.getElementById('drilldown-title');
+            const content = document.getElementById('drilldown-content');
+
+            const data = run.data[dataset];
+            title.innerHTML = `<span style="color: ${run.borderColor}">${escapeHtml(run.displayName)}</span> on ${escapeHtml(dataset)} <span style="font-size: 14px; color: #888; font-family: monospace;">${escapeHtml(run.samplingLabel)}</span>`;
+
+            // Show loading message while we lazy-load the full results.
+            if (!data.results) {
+                content.innerHTML = '<p style="text-align: center; color: #999; padding: 30px;">Loading results...</p>';
+                section.classList.remove('hidden');
+                section.scrollIntoView({ behavior: 'smooth' });
+                await ensureResults(run, dataset);
+            }
+
+            const results = data.results || [];
+            const correct = results.filter(r => r.is_correct ?? r.greedy_is_correct);
+            const incorrect = results.filter(r => !(r.is_correct ?? r.greedy_is_correct));
+
+            content.innerHTML = `
+                <div style="margin-bottom: 15px; font-size: 14px;">
+                    <strong>${correct.length}</strong> correct, <strong>${incorrect.length}</strong> incorrect out of <strong>${results.length}</strong>
+                </div>
+
+                <div class="section-header">
+                    <h3 style="color: #f44336;">Incorrect</h3>
+                    <span class="count">${incorrect.length}</span>
+                </div>
+                ${incorrect.map(r => renderDrilldownCard(r, false)).join('')}
+
+                <div class="section-header">
+                    <h3 style="color: #4caf50;">Correct</h3>
+                    <span class="count">${correct.length}</span>
+                </div>
+                ${correct.map(r => renderDrilldownCard(r, true)).join('')}
+            `;
+
+            section.classList.remove('hidden');
+            section.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function renderSampleList(samples) {
+            if (!Array.isArray(samples) || samples.length === 0) return '';
+            return `
+                <div class="sample-list">
+                    ${samples.map((s, idx) => `
+                        <details class="sample-item">
+                            <summary class="sample-summary ${s.is_correct ? 'correct' : 'incorrect'}">
+                                Sample ${idx + 1}: ${s.is_correct ? 'correct' : 'incorrect'} —
+                                <strong>${escapeHtml(String(s.answer ?? 'No answer'))}</strong>
+                            </summary>
+                            <div class="model-response-body">${escapeHtml(s.generated_text || '')}</div>
+                        </details>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderDrilldownCard(result, isCorrect) {
+            const answer = result.predicted_answer ?? result.greedy_answer;
+            const genText = result.generated_text || '';
+            const summaryLabel = (result.num_samples && result.num_samples > 1)
+                ? `${result.num_samples_correct}/${result.num_samples} correct`
+                : (isCorrect ? 'correct' : 'incorrect');
+            const sampleSection = Array.isArray(result.samples) && result.samples.length > 0
+                ? renderSampleList(result.samples)
+                : (genText ? `<div class="model-response-body">${escapeHtml(genText)}</div>` : '');
+            return `
+                <div class="question-card ${isCorrect ? 'agree' : 'disagree'}">
+                    <div class="question-header">
+                        <span>Question ${result.index + 1}</span>
+                        <span class="ground-truth">
+                            Ground Truth: <strong>${escapeHtml(String(result.ground_truth))}</strong>
+                            &nbsp;|&nbsp;
+                            <span class="${isCorrect ? 'correct' : 'incorrect'}" style="font-weight: 600;">
+                                ${escapeHtml(summaryLabel)}
+                            </span>
+                        </span>
+                    </div>
+                    <div class="question-body">
+                        <div class="problem-text">${escapeHtml(result.problem)}</div>
+                        ${sampleSection}
+                    </div>
+                </div>
+            `;
+        }
+
+        function closeDrilldown() {
+            document.getElementById('drilldown-section').classList.add('hidden');
+        }
+
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                const tabName = tab.dataset.tab;
+                document.getElementById('chart-view').classList.toggle('hidden', tabName !== 'chart');
+                document.getElementById('compare-view').classList.toggle('hidden', tabName !== 'compare');
+                if (tabName === 'compare') updateCompareSelects();
+            });
+        });
+
+        // Comparison functionality
+        function runLabel(run) {
+            return run.displayName;
+        }
+
+        function updateCompareSelects() {
+            const datasetSelect = document.getElementById('compare-dataset');
+            const run1Select = document.getElementById('compare-run1');
+            const run2Select = document.getElementById('compare-run2');
+            const run3Select = document.getElementById('compare-run3');
+
+            const allDatasets = new Set();
+            state.runs.forEach(run => Object.keys(run.data).forEach(d => allDatasets.add(d)));
+            const datasets = Array.from(allDatasets).sort();
+
+            datasetSelect.innerHTML = datasets.map(d => `<option value="${d}">${d}</option>`).join('');
+
+            // Sort for display but keep the option value pointing at the original state.runs index
+            const runOptions = sortRuns(state.runs).map(r => {
+                const i = state.runs.indexOf(r);
+                return `<option value="${i}">${escapeHtml(runLabel(r))}</option>`;
+            }).join('');
+
+            run1Select.innerHTML = runOptions;
+            run2Select.innerHTML = runOptions;
+            run3Select.innerHTML = `<option value="">-- None --</option>` + runOptions;
+
+            if (state.runs.length >= 2) {
+                // Default run2 to the second-displayed option (so two distinct runs are shown)
+                const sorted = sortRuns(state.runs);
+                run2Select.value = state.runs.indexOf(sorted[1]);
+            }
+        }
+
+        document.getElementById('compare-btn').addEventListener('click', async () => {
+            const dataset = document.getElementById('compare-dataset').value;
+            const run1 = state.runs[parseInt(document.getElementById('compare-run1').value)];
+            const run2 = state.runs[parseInt(document.getElementById('compare-run2').value)];
+            const run3Val = document.getElementById('compare-run3').value;
+            const run3 = run3Val !== '' ? state.runs[parseInt(run3Val)] : null;
+
+            const runs = [run1, run2];
+            if (run3) runs.push(run3);
+
+            const missing = runs.filter(r => !r.data[dataset]);
+            if (missing.length > 0) {
+                alert(`Missing data for dataset "${dataset}" in: ${missing.map(r => runLabel(r)).join(', ')}`);
+                return;
+            }
+
+            // Lazy-load full results for any run that hasn't been drilled into yet.
+            await Promise.all(runs.map(r => ensureResults(r, dataset)));
+
+            const numQuestions = runs[0].data[dataset].results.length;
+            const agreed = [];
+            const disagreed = [];
+
+            for (let i = 0; i < numQuestions; i++) {
+                const answers = runs.map(r => r.data[dataset].results[i]);
+                const correctness = answers.map(a => a.is_correct ?? a.greedy_is_correct);
+                const allSame = correctness.every(c => c === correctness[0]);
+
+                const questionData = {
+                    index: i,
+                    problem: answers[0].problem,
+                    ground_truth: answers[0].ground_truth,
+                    responses: runs.map((r, idx) => ({
+                        label: runLabel(r),
+                        color: r.borderColor,
+                        answer: answers[idx].predicted_answer ?? answers[idx].greedy_answer,
+                        is_correct: answers[idx].is_correct ?? answers[idx].greedy_is_correct,
+                        generated_text: answers[idx].generated_text || '',
+                        samples: answers[idx].samples || null,
+                        num_samples_correct: answers[idx].num_samples_correct,
+                        num_samples: answers[idx].num_samples,
+                    }))
+                };
+
+                if (allSame) agreed.push(questionData);
+                else disagreed.push(questionData);
+            }
+
+            displayComparisonResults(runs, dataset, disagreed, agreed);
+        });
+
+        function displayComparisonResults(runs, dataset, disagreed, agreed) {
+            document.getElementById('compare-empty').classList.add('hidden');
+            document.getElementById('compare-results').classList.remove('hidden');
+
+            const statsHtml = `
+                <div class="stat-box">
+                    <div class="value">${disagreed.length + agreed.length}</div>
+                    <div class="label">Total Questions</div>
+                </div>
+                <div class="stat-box disagree">
+                    <div class="value">${disagreed.length}</div>
+                    <div class="label">Disagreements</div>
+                </div>
+                <div class="stat-box agree">
+                    <div class="value">${agreed.length}</div>
+                    <div class="label">Agreements</div>
+                </div>
+                ${runs.map(r => {
+                    const data = r.data[dataset];
+                    return `
+                        <div class="stat-box">
+                            <div class="value" style="color: ${r.borderColor}">${(data.accuracy * 100).toFixed(1)}%</div>
+                            <div class="label">${escapeHtml(runLabel(r))}</div>
+                        </div>
+                    `;
+                }).join('')}
+            `;
+            document.getElementById('stats-summary').innerHTML = statsHtml;
+
+            document.getElementById('disagreed-section').innerHTML = `
+                <div class="section-header">
+                    <h3>Disagreements</h3>
+                    <span class="count">${disagreed.length}</span>
+                </div>
+                ${disagreed.map(q => renderQuestionCard(q, 'disagree')).join('')}
+            `;
+
+            document.getElementById('agreed-section').innerHTML = `
+                <div class="section-header">
+                    <h3>Agreements</h3>
+                    <span class="count">${agreed.length}</span>
+                </div>
+                ${agreed.map(q => renderQuestionCard(q, 'agree')).join('')}
+            `;
+        }
+
+        function renderQuestionCard(question, type) {
+            return `
+                <div class="question-card ${type}">
+                    <div class="question-header">
+                        <span>Question ${question.index + 1}</span>
+                        <span class="ground-truth">Ground Truth: <strong>${escapeHtml(String(question.ground_truth))}</strong></span>
+                    </div>
+                    <div class="question-body">
+                        <div class="problem-text">${escapeHtml(question.problem)}</div>
+                        <div class="model-responses">
+                            ${question.responses.map(r => {
+                                const summaryLabel = (r.num_samples && r.num_samples > 1)
+                                    ? `${r.num_samples_correct}/${r.num_samples} correct`
+                                    : (r.is_correct ? 'correct' : 'incorrect') + ': ' + String(r.answer ?? 'No answer');
+                                const body = Array.isArray(r.samples) && r.samples.length > 0
+                                    ? renderSampleList(r.samples)
+                                    : (r.generated_text ? `<div class="model-response-body">${escapeHtml(r.generated_text)}</div>` : '');
+                                return `
+                                    <div class="model-response">
+                                        <div class="model-response-header">
+                                            <span style="color: ${r.color}">${escapeHtml(r.label)}</span>
+                                            <span class="parsed ${r.is_correct ? 'correct' : 'incorrect'}">
+                                                ${escapeHtml(summaryLabel)}
+                                            </span>
+                                        </div>
+                                        ${body}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Auto-load results
+        async function autoLoadResults() {
+            const loadingMessage = document.getElementById('loading-message');
+            try {
+                const response = await fetch('results_clean/manifest.json');
+                if (!response.ok) {
+                    loadingMessage.innerHTML = '<p style="text-align: center; color: #999;">No results found. Run eval_math.py to generate results.</p>';
+                    return;
+                }
+                const manifest = await response.json();
+                console.log(`Found ${manifest.files.length} result files`);
+
+                if (manifest.files.length === 0) {
+                    loadingMessage.innerHTML = '<p style="text-align: center; color: #999;">No results found. Run eval_math.py to generate results.</p>';
+                    return;
+                }
+
+                // Bulk-load: fetch the lightweight `*.summary.json` for every
+                // result file in parallel (each is ~1 KB instead of ~100 MB).
+                // Falls back to the full file if a summary doesn't exist.
+                // Full files are lazy-loaded later in ensureResults() when the
+                // user clicks a chart bar or hits Compare.
+                state.batchLoading = true;
+                const fetched = await Promise.all(manifest.files.map(async (filename) => {
+                    const summaryName = filename.replace(/\.json$/, '.summary.json');
+                    try {
+                        let r = await fetch(`results_clean/${summaryName}`);
+                        if (!r.ok) {
+                            r = await fetch(`results_clean/${filename}`);
+                        }
+                        if (!r.ok) return null;
+                        return [filename, await r.json()];
+                    } catch (err) {
+                        console.error(`Error loading ${filename}:`, err);
+                        return null;
+                    }
+                }));
+                fetched.filter(Boolean).forEach(([filename, data]) => addRun(filename, data));
+                state.batchLoading = false;
+                updateChart();
+            } catch (err) {
+                loadingMessage.innerHTML = '<p style="text-align: center; color: #999;">Could not load results. Run: <code>python -m http.server 8000</code> from evals/</p>';
+            }
+        }
+
+        loadHiddenFromURL();
+        autoLoadResults();
+    </script>
+</body>
+</html>

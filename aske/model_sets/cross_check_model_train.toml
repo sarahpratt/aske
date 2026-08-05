@@ -1,0 +1,20 @@
+# Cross-check solver for TRAINING: self-check against the trainer's own inference
+# vLLM — i.e. the live policy, the same model being trained (Qwen3.5-4B). Uses the
+# Qwen3.5-4B instruct / non-thinking, reasoning sampling preset (same as the
+# qwen3_5-4b solver in sets/train.toml). Point the env at this via
+# taskset.task.cross_check_config for training runs.
+name = "cross-check-self"
+type = "vllm"
+# The trainer's inference server, on 18000 (moved off prime-rl's default 8000 so
+# it doesn't collide with the solver ports). Adjust if your inference config differs.
+base_url = "http://localhost:18000/v1"
+# Must match the trainer's served model name (vLLM serves under the --model path
+# unless --served-model-name is set).
+model_id = "models/qwen3_5/Qwen3_5-4B"
+max_tokens = 4096
+enable_thinking = false
+temperature = 1.0
+top_p = 0.95
+top_k = 20
+min_p = 0.0
+presence_penalty = 1.5

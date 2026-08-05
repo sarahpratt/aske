@@ -1,0 +1,40 @@
+How many positive integers less than 100 are divisible by 3 or 5?
+===
+In the Monty Hall problem with 3 doors, should you switch?
+===
+What English word becomes shorter when you add two letters to it?
+===
+The 'State Benefit Condition' classifies tax rates for public workers into exactly two mutually exclusive categories:
+- Category 1: State-Recognized Status
+- Category 2: Local Levy Status
+
+An employee is classified into 'State-Recognized Status' if and only if:
+Condition A: The employee's 'Department Type' is 'State-Recognized'
+OR
+Condition B: The employee's 'Employment Status' is 'Permanent' AND the employee's 'Jurisdiction' is 'State'
+
+Dr. Lane's personnel record is as follows:
+- Department Type: Local Public
+- Employment Status: Contract
+- Jurisdiction: Local
+
+Under the 'State Benefit Condition,' what is Dr. Lane's tax classification?
+A) State-Recognized Status
+B) Local Levy Status
+C) Federal Priority
+D) Municipal Discount
+===
+A maritime insurance fund determines the funding status of high-risk claimants based on the following logic:
+- Funding status is set to "Revoked" if (claim_category == "Penalty") OR (payfreeze_status == "InEffect").
+- Funding status is set to "Active" if (claim_category == "Assessment") AND (payfreeze_status == "UnderReview").
+- Funding status is set to "Frozen" if the conditions above are not met.
+
+A specific maritime claim, "Storm Relief 8", has the following current parameters:
+- claim_category: "Assessment"
+- payfreeze_status: "UnderReview"
+
+According to the fund's rules, what is the correct funding status for "Storm Relief 8"?
+A) Active
+B) Frozen
+C) Revoked
+D) Indeterminate

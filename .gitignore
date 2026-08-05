@@ -1,0 +1,47 @@
+# Per-cluster patches / workarounds (not part of the project, never committed).
+# Example: tvm_ffi PermissionError patch for this cluster.
+local/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+# .venv (no trailing slash) matches venv dirs AND symlinks to scratch venvs
+# (e.g. solver_server/.venv -> big scratch fs), which the dir-only `.venv/` misses.
+.venv
+
+# IDE / editor
+.vscode/
+.idea/
+
+# Misc
+.DS_Store
+
+# Secrets (sourced before launching jobs — never commit)
+secrets.sh
+aske/secrets.sh
+
+# prime-rl: upstream repo (PrimeIntellect-ai/prime-rl), set up locally via
+# aske/job_files/train_files/install_prime_rl.sh (pins the tested commit) +
+# the local patches in PRIME_RL_PATCHES.md. Not vendored into this repo.
+/prime-rl/
+
+# Large / regenerable artifacts
+visualizations/
+# eval result JSON dumps (~1GB); the eval code under aske/evals/ is kept
+aske/evals/results_*/
+# transient `scontrol show job` dump
+jobs.txt
+# dashboard data symlinks (absolute paths; not portable)
+aske/dashboard/training/runs
+aske/dashboard/downstream/results_clean
+# offline self-contained dashboard bundle (regenerable; large)
+aske/dashboard/training_offline.zip
+
+# local model weights and training outputs (site-specific; see README)
+/models/
+/outputs/
+
+# local site tooling (not shipped)
+/launchers/
+aske/scripts/setup_caches.sh

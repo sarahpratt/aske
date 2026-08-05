@@ -1,0 +1,2222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASKE Training Dashboard</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 { color: #333; margin-bottom: 5px; }
+        .subtitle { color: #666; margin-bottom: 10px; }
+
+        .file-loader {
+            background: #fff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: stretch;
+        }
+        .file-loader-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .file-loader select {
+            flex: 1;
+            min-width: 300px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            background: white;
+        }
+        .file-loader button {
+            padding: 10px 20px;
+            background: #2196f3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .file-loader button:hover { background: #1976d2; }
+        .auto-refresh {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #666;
+        }
+        .auto-refresh input { cursor: pointer; }
+        .recent-list {
+            margin: -8px 0 16px;
+            font-size: 12px;
+            color: #777;
+        }
+        .recent-list a { color: #1976d2; text-decoration: none; cursor: pointer; }
+        .recent-list a:hover { text-decoration: underline; }
+        .recent-details summary { cursor: pointer; text-transform: uppercase; letter-spacing: 0.03em; color: #888; }
+        .recent-details .rv-item { padding: 2px 0 2px 16px; }
+        .status {
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .status.success { background: #c8e6c9; color: #2e7d32; }
+        .status.error { background: #ffcdd2; color: #c62828; }
+        .status.loading { background: #fff3e0; color: #e65100; }
+
+        .metadata {
+            background: #fff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+        .metadata-item { font-size: 13px; }
+        .metadata-label { color: #666; font-size: 11px; text-transform: uppercase; }
+        .metadata-value { font-weight: 600; color: #333; word-break: break-all; }
+
+        .chart-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .instructions {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 10px 15px;
+            margin-bottom: 20px;
+            border-radius: 0 4px 4px 0;
+        }
+        .reward-formula {
+            background: #f7f5ff;
+            border-left: 4px solid #673ab7;
+            padding: 10px 15px;
+            margin-bottom: 16px;
+            border-radius: 0 4px 4px 0;
+            font-size: 13px;
+            line-height: 1.7;
+            color: #333;
+        }
+        .reward-formula b { color: #4527a0; }
+        .run-name-display { margin: 2px 0 14px; font-size: 13px; color: #666; }
+        .run-name-display .rnm-label { text-transform: uppercase; letter-spacing: 0.03em; margin-right: 6px; }
+        .run-name-display code {
+            user-select: all;
+            background: #eef2ff; color: #333;
+            padding: 3px 9px; border-radius: 4px;
+            font-family: 'Monaco','Menlo',monospace; font-size: 13px;
+        }
+        .run-notes {
+            background: #fffdf2;
+            border-left: 4px solid #fbc02d;
+            padding: 10px 15px;
+            margin-bottom: 16px;
+            border-radius: 0 4px 4px 0;
+        }
+        .run-notes .rn-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; color: #9a7d00; }
+        .run-notes .rn-body { white-space: pre-wrap; font-size: 13px; color: #444; margin-top: 4px; }
+        .cmp-notes { margin: 0 0 10px; }
+        .diff-table { border-collapse: collapse; font-size: 12px; width: 100%; table-layout: fixed; }
+        .diff-table th, .diff-table td {
+            border: 1px solid #e8e8e8; padding: 4px 8px; text-align: left;
+            font-family: 'Monaco','Menlo',monospace; word-break: break-word; vertical-align: top;
+        }
+        .diff-table th { background: #f3eefe; }
+        .diff-table th:nth-child(1), .diff-table td:nth-child(1) { width: 22%; }
+        .diff-table th:nth-child(2), .diff-table td:nth-child(2) { width: 39%; }
+        .diff-table th:nth-child(3), .diff-table td:nth-child(3) { width: 39%; }
+        .run-swatch {
+            display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+            vertical-align: middle; margin-right: 6px; border: 1px solid rgba(0,0,0,0.15);
+            flex: 0 0 auto;   /* never shrink in flex rows */
+        }
+        .custom-select { position: relative; display: block; width: 100%; }
+        .cs-trigger {
+            border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; background: #fff;
+            cursor: pointer; display: flex; align-items: center; font-size: 14px;
+        }
+        .cs-trigger::after { content: '▾'; margin-left: auto; color: #888; padding-left: 8px; }
+        .cs-panel {
+            position: absolute; z-index: 1000; top: 100%; left: 0; margin-top: 3px;
+            min-width: 100%; width: max-content; max-width: 760px;
+            max-height: 360px; overflow-y: auto; overflow-x: hidden; background: #fff;
+            border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+        }
+        .cs-item {
+            padding: 6px 12px; cursor: pointer; display: flex; align-items: center; gap: 2px;
+            font-size: 13px; white-space: nowrap;
+        }
+        .cs-item:hover { background: #f0f4ff; }
+        .cs-item.selected { background: #e3f2fd; font-weight: 600; }
+        .cs-empty { padding: 8px 12px; color: #999; font-size: 13px; }
+        .reward-formula .rf-label { font-size: 11px; text-transform: uppercase; color: #777; letter-spacing: 0.03em; }
+        .rollout-panel {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .rollout-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .rollout-header h2 { margin: 0; color: #333; }
+        .rollout-nav { display: flex; gap: 10px; }
+        .rollout-nav button {
+            padding: 8px 16px;
+            border: none;
+            background: #2196f3;
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .rollout-nav button:hover { background: #1976d2; }
+        .rollout-nav button:disabled { background: #ccc; cursor: not-allowed; }
+        .rollout-count { color: #666; font-size: 14px; }
+
+        .conversation { display: flex; flex-direction: column; gap: 15px; margin-top: 15px; }
+        .turn { border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+        .turn-header {
+            padding: 10px 15px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .turn-header.probing { background: #fff3e0; color: #e65100; }
+        .turn-header.final { background: #e8f5e9; color: #2e7d32; }
+        .turn-number { font-size: 12px; opacity: 0.8; }
+        .turn-content { padding: 15px; }
+        .field { margin-bottom: 15px; }
+        .field:last-child { margin-bottom: 0; }
+        .field-label { font-size: 12px; color: #666; text-transform: uppercase; margin-bottom: 5px; }
+        .field-value {
+            background: #fafafa;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .student-responses { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .student-box { border: 1px solid #e0e0e0; border-radius: 4px; padding: 10px; }
+        .student-name { font-size: 13px; color: #666; margin-bottom: 5px; font-weight: 600; }
+        .student-answer {
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .final-evaluation {
+            background: #f0f4ff;
+            border: 2px solid #2196f3;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .final-evaluation h3 { margin: 0 0 15px 0; color: #1565c0; }
+        .final-evaluation-summary {
+            cursor: pointer;
+            font-size: 1.17em;
+            font-weight: bold;
+            color: #1565c0;
+        }
+        details.final-evaluation[open] > .final-evaluation-summary { margin-bottom: 15px; }
+        .prompt-box { margin-bottom: 12px; }
+        .prompt-box > summary {
+            cursor: pointer;
+            font-size: 12px;
+            color: #8a6d3b;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .prompt-box > .field-value {
+            margin-top: 6px;
+            max-height: 320px;
+            overflow-y: auto;
+            background: #fffdf5;
+            border: 1px solid #f0e6c8;
+        }
+        .answer-key-section {
+            background: #e3f2fd;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 15px;
+        }
+        .answer-key-label { font-size: 11px; color: #1565c0; text-transform: uppercase; margin-bottom: 5px; }
+        .answer-key-value {
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .extracted-answers { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .extracted-box { background: #fafafa; padding: 10px; border-radius: 4px; text-align: center; }
+        .extracted-label { font-size: 11px; color: #666; margin-bottom: 4px; }
+        .extracted-value { font-size: 18px; font-weight: 700; font-family: 'Monaco', 'Menlo', monospace; }
+        .extracted-value.correct { color: #2e7d32; }
+        .extracted-value.incorrect { color: #c62828; }
+        .extracted-value.key { color: #1565c0; }
+
+        .reward-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .reward-badge.success { background: #c8e6c9; color: #2e7d32; }
+        .reward-badge.failure { background: #ffcdd2; color: #c62828; }
+
+        .dial-section {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #dee2e6;
+        }
+        .dial-container { display: flex; flex-direction: column; align-items: center; }
+        .dial-label { font-size: 20px; font-weight: 700; margin-top: 8px; }
+        .dial-label.calibrated { color: #2e7d32; }
+        .dial-label.too-easy, .dial-label.too-hard { color: #c62828; }
+        .dial-explanation { flex: 0 1 auto; max-width: 360px; font-size: 14px; color: #495057; line-height: 1.5; }
+        .dial-explanation strong { color: #333; }
+        .meta-info { display: flex; gap: 20px; font-size: 13px; color: #666; }
+        .no-selection { text-align: center; padding: 60px 20px; color: #999; }
+        .no-selection-icon { font-size: 48px; margin-bottom: 10px; }
+        .no-data { text-align: center; padding: 40px; color: #666; }
+
+        /* Tab styles */
+        .tab-container {
+            display: flex;
+            gap: 0;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .tab-button {
+            padding: 12px 24px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+        .tab-button:hover { background: #e0e0e0; }
+        .tab-button.active {
+            background: white;
+            color: #1976d2;
+            border-bottom-color: #1976d2;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .config-section { margin-bottom: 22px; }
+        .config-section h3 {
+            margin: 0 0 8px 0;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 14px;
+            color: #1565c0;
+        }
+        .config-pre {
+            background: #fafafa;
+            border: 1px solid #e8e8e8;
+            border-radius: 6px;
+            padding: 12px 14px;
+            margin: 0;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            white-space: pre;
+        }
+        .toml-h { color: #6a1b9a; font-weight: bold; }
+        .toml-k { color: #00897b; }
+        .toml-c { color: #9e9e9e; font-style: italic; }
+
+        @media (max-width: 768px) {
+            .student-responses, .extracted-answers { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Training Reward Visualization</h1>
+        <p class="subtitle">ASKE — Question Generation Environment</p>
+
+        <div class="file-loader">
+            <select id="json-select" onchange="selectFile()" style="display:none;">
+                <option value="">-- Select a file --</option>
+            </select>
+            <div class="custom-select" id="run-picker">
+                <div class="cs-trigger" id="run-picker-trigger" onclick="toggleRunPicker(event)">
+                    <span class="run-swatch" id="rp-swatch" style="display:none;"></span>
+                    <span id="rp-label">-- Select a run --</span>
+                </div>
+                <div class="cs-panel" id="run-picker-panel" style="display:none;"></div>
+            </div>
+            <div class="file-loader-controls">
+                <button onclick="refreshFileList()">Refresh List</button>
+                <div class="auto-refresh">
+                    <input type="checkbox" id="auto-refresh" checked>
+                    <label for="auto-refresh">Auto-refresh every 60s</label>
+                </div>
+                <span id="status" class="status"></span>
+            </div>
+        </div>
+
+        <div id="recent-list" class="recent-list"></div>
+
+        <div id="main-content" style="display: none;">
+            <div id="run-name-display" class="run-name-display" style="display: none;">
+                <span class="rnm-label">Run:</span><span id="run-name-swatch" class="run-swatch"></span><code id="run-name-text"></code>
+            </div>
+            <div class="metadata" id="metadata-display"></div>
+            <div id="run-notes" class="run-notes" style="display: none;"></div>
+
+            <div class="tab-container">
+                <button class="tab-button active" data-tab="rewards" onclick="switchTab('rewards')">Rewards</button>
+                <button class="tab-button" data-tab="calibration" onclick="switchTab('calibration')">Calibration %</button>
+                <button class="tab-button" data-tab="compare" onclick="switchTab('compare')">Compare</button>
+                <button class="tab-button" data-tab="configs" onclick="switchTab('configs')">Configurations</button>
+            </div>
+
+            <div id="tab-rewards" class="tab-content active">
+                <div id="reward-formula" class="reward-formula"></div>
+                <div class="instructions">
+                    <strong>How to use:</strong> Click on any point in the chart below to view example rollouts from that time in training.
+                </div>
+
+                <div class="chart-container">
+                    <div id="reward-chart"></div>
+                </div>
+
+                <div class="rollout-panel">
+                    <div id="rollout-display">
+                        <div class="no-selection">
+                            <div class="no-selection-icon">📊</div>
+                            <div>Click on a point in the chart above to view rollout examples</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-calibration" class="tab-content">
+                <div class="chart-container">
+                    <div id="calibration-chart"></div>
+                </div>
+                <div id="calibration-no-data" class="no-data" style="display: none;">
+                    <p>No calibration data found for this run.</p>
+                </div>
+                <h3 style="margin-top: 24px;">Per-pair calibration over training</h3>
+                <div id="pair-stats-individual"></div>
+                <div id="pair-stats-no-data" class="no-data" style="display: none;">
+                    <p>No per-pair stats found for this run.</p>
+                </div>
+            </div>
+
+            <div id="tab-compare" class="tab-content">
+                <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+                    <strong>Compare run A (current) with run B:</strong>
+                    <select id="cmp-select" onchange="loadCompareRun()">
+                        <option value="">-- pick a run --</option>
+                    </select>
+                </div>
+                <div id="cmp-config-diff" style="margin-bottom:16px;"></div>
+                <div class="chart-container">
+                    <div id="cmp-calibration-chart"></div>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+                    <div>
+                        <h3 style="margin:0 0 8px;">A: <span id="cmp-a-swatch" class="run-swatch"></span><span id="cmp-a-name" style="font-weight:normal; color:#555;"></span></h3>
+                        <div id="cmp-notes-a" class="run-notes cmp-notes" style="display:none;"></div>
+                        <div class="chart-container"><div id="reward-chart-a"></div></div>
+                        <div class="rollout-panel"><div id="rollout-a">
+                            <div class="no-selection"><div class="no-selection-icon">📊</div><div>Click a point above</div></div>
+                        </div></div>
+                    </div>
+                    <div>
+                        <h3 style="margin:0 0 8px;">B: <span id="cmp-b-swatch" class="run-swatch"></span><span id="cmp-b-name" style="font-weight:normal; color:#555;">— pick a run —</span></h3>
+                        <div id="cmp-notes-b" class="run-notes cmp-notes" style="display:none;"></div>
+                        <div class="chart-container"><div id="reward-chart-b"></div></div>
+                        <div class="rollout-panel"><div id="rollout-b">
+                            <div class="no-selection"><div class="no-selection-icon">📊</div><div>Pick run B, then click a point above</div></div>
+                        </div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-configs" class="tab-content">
+                <div id="configs-display"></div>
+            </div>
+        </div>
+
+        <div id="no-data" class="no-data">
+            <p>Select a JSON data file from the dropdown above.</p>
+            <p>The tracker writes files to: <code>runs/reward_data_*.json</code></p>
+        </div>
+    </div>
+
+    <script>
+        let rewardData = null;
+        let metadata = null;
+        let currentRollout = null;
+        let currentExampleIndex = 0;
+        let refreshInterval = null;
+
+        // ---- "Last viewed" history (most recent first, consecutive-deduped) ----
+        const RECENT_MAX = 5;
+        let recentViewed = [];
+        try { recentViewed = JSON.parse(localStorage.getItem('aske_recent') || '[]').slice(0, RECENT_MAX); } catch (e) {}
+
+        function recordRecent(path) {
+            if (!path) return;
+            // Don't re-add if it's the same run we most recently viewed.
+            if (recentViewed[0] && recentViewed[0].path === path) return;
+            const name = path.split('/').slice(-2, -1)[0] || path;
+            recentViewed.unshift({ path, name });
+            recentViewed = recentViewed.slice(0, RECENT_MAX);
+            try { localStorage.setItem('aske_recent', JSON.stringify(recentViewed)); } catch (e) {}
+            renderRecent();
+        }
+
+        function renderRecent() {
+            const el = document.getElementById('recent-list');
+            if (!el) return;
+            if (!recentViewed.length) { el.innerHTML = ''; return; }
+            el.innerHTML = '<details class="recent-details"><summary>Last viewed</summary>' +
+                recentViewed.map((r, i) =>
+                    `<div class="rv-item"><a onclick="openRecent(${i})" title="${escapeHtml(r.path)}">${escapeHtml(r.name)}</a></div>`
+                ).join('') +
+                '</details>';
+        }
+
+        function openRecent(i) {
+            const r = recentViewed[i];
+            if (!r) return;
+            const sel = document.getElementById('json-select');
+            // Add an option for it if the list doesn't have it (e.g. after a refresh).
+            if (![...sel.options].some(o => o.value === r.path)) {
+                const o = document.createElement('option');
+                o.value = r.path; o.textContent = r.name;
+                sel.appendChild(o);
+            }
+            sel.value = r.path;
+            selectFile();
+        }
+
+        // Auto-refresh setup
+        document.getElementById('auto-refresh').addEventListener('change', function() {
+            if (this.checked) {
+                startAutoRefresh();
+            } else {
+                stopAutoRefresh();
+            }
+        });
+
+        function startAutoRefresh() {
+            stopAutoRefresh();
+            refreshInterval = setInterval(() => {
+                const path = document.getElementById('json-select').value;
+                if (path) loadData(true);
+            }, 60000);
+        }
+
+        function stopAutoRefresh() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+            }
+        }
+
+        function setStatus(text, type) {
+            const el = document.getElementById('status');
+            el.textContent = text;
+            el.className = 'status ' + type;
+        }
+
+        // List all files in `dir` whose name starts with `prefix` and ends with `.json`,
+        // sorted ascending by embedded timestamp. Used to stitch together training runs
+        // that produced multiple tracker files (e.g., when training was restarted and
+        // a new reward_data_<timestamp>_*.json was created mid-run).
+        async function listFiles(dir, prefix) {
+            const response = await fetch(dir);
+            if (!response.ok) return [];
+            const html = await response.text();
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const files = [];
+            doc.querySelectorAll('a').forEach(link => {
+                const href = link.getAttribute('href');
+                if (href && href.startsWith(prefix) && href.endsWith('.json')) {
+                    files.push(href);
+                }
+            });
+            files.sort((a, b) => a.localeCompare(b));  // ascending by filename timestamp
+            return files;
+        }
+
+        // Concatenate multiple reward_data files into one. Each file numbers its rollouts
+        // from 128 upward (since the tracker resets on restart), so we offset subsequent
+        // files by the prior file's max rollout to produce a monotonic series.
+        function mergeRewardData(datas) {
+            if (datas.length === 1) return datas[0];
+            // Parallel env-pool workers run CONCURRENTLY and share the same per-worker rollout
+            // grid (128, 256, ...), so average their rewards at each shared rollout count and
+            // pool their examples per checkpoint. Offset-concatenating would treat concurrent
+            // workers as sequential — repeating each worker's example pattern and bunching the
+            // clickable points. Run totals are summed; names/timestamps from the newest file.
+            // Average every present reward series (total + per-component) on the shared grid.
+            const SERIES = ['avg_rewards', 'avg_calibration', 'avg_format', 'avg_diversity'];
+            const sums = {}, cnt = {};
+            SERIES.forEach(k => sums[k] = {});
+            for (const d of datas) {
+                const r = d.rewards || { rollouts: [] };
+                (r.rollouts || []).forEach((roll, i) => {
+                    cnt[roll] = (cnt[roll] || 0) + 1;
+                    SERIES.forEach(k => { if (Array.isArray(r[k])) sums[k][roll] = (sums[k][roll] || 0) + (r[k][i] || 0); });
+                });
+            }
+            const rollouts = Object.keys(cnt).map(Number).sort((a, b) => a - b);
+            const rewardSeries = {};
+            SERIES.forEach(k => { if (rollouts.some(g => g in sums[k])) rewardSeries[k] = rollouts.map(g => (sums[k][g] || 0) / cnt[g]); });
+            const avg_rewards = rewardSeries.avg_rewards || [];
+            const running_avg = avg_rewards.map((_, i) => {
+                const s = Math.max(0, i - 9), chunk = avg_rewards.slice(s, i + 1);
+                return chunk.reduce((a, b) => a + b, 0) / chunk.length;
+            });
+            const examples = {};
+            for (const d of datas)
+                for (const [k, v] of Object.entries(d.examples || {}))
+                    examples[k] = (examples[k] || []).concat(v);
+            const meta = { ...datas[datas.length - 1].metadata };
+            for (const k of ['total_rollouts', 'total_input_tokens', 'total_output_tokens', 'estimated_cost_usd'])
+                meta[k] = datas.reduce((s, d) => s + (Number(d.metadata && d.metadata[k]) || 0), 0);
+            return {
+                metadata: meta,
+                rewards: { rollouts, ...rewardSeries, running_avg },
+                token_usage: datas[datas.length - 1].token_usage,
+                examples,
+            };
+        }
+
+        // Same offset logic for pair_stats history.
+        function mergePairStats(datas) {
+            if (datas.length === 1) return datas[0];
+            // Same rationale as mergeRewardData: concurrent workers on a shared grid, so sum
+            // the per-pair / per-model outcome counts at each shared rollout checkpoint.
+            const deepSum = (dst, src) => {
+                for (const [k, v] of Object.entries(src || {})) {
+                    if (typeof v === 'number') dst[k] = (dst[k] || 0) + v;
+                    else if (v && typeof v === 'object') deepSum(dst[k] || (dst[k] = {}), v);
+                    else dst[k] = v;
+                }
+                return dst;
+            };
+            const byRoll = {};
+            for (const d of datas)
+                for (const entry of (d.history || [])) {
+                    const acc = byRoll[entry.rollout] || (byRoll[entry.rollout] = { rollout: entry.rollout });
+                    for (const field of ['pairs', 'models', 'clients'])
+                        if (entry[field]) deepSum(acc[field] || (acc[field] = {}), entry[field]);
+                }
+            const history = Object.keys(byRoll).map(Number).sort((a, b) => a - b).map(r => byRoll[r]);
+            return { metadata: datas[datas.length - 1].metadata, history };
+        }
+
+        async function loadData(isRefresh = false, overridePath = null) {
+            const path = overridePath || document.getElementById('json-select').value;
+            if (!path) {
+                setStatus('Select a file', 'error');
+                return;
+            }
+
+            setStatus('Loading...', 'loading');
+
+            try {
+                const dir = path.substring(0, path.lastIndexOf('/') + 1);
+                const files = await listFiles(dir, 'reward_data_');
+                if (files.length === 0) throw new Error('No reward_data files in dir');
+                const datas = await Promise.all(files.map(async f => {
+                    const r = await fetch(dir + f + '?t=' + Date.now());
+                    if (!r.ok) return null;
+                    return r.json();
+                }));
+                const data = mergeRewardData(datas.filter(d => d !== null));
+
+                rewardData = data;
+                metadata = data.metadata;
+
+                document.getElementById('main-content').style.display = 'block';
+                document.getElementById('no-data').style.display = 'none';
+
+                displayMetadata();
+                // Draw immediately (hash color), then recolor the line to the
+                // run's color once color.txt resolves.
+                drawChart(rewardData, 'reward-chart', null, colorFor(path));
+                ensureRunColor(path).then(c => drawChart(rewardData, 'reward-chart', null, c));
+
+                if (!isRefresh) {
+                    currentRollout = null;
+                    currentExampleIndex = 0;
+                    displayRollout();
+                }
+
+                setStatus('Loaded: ' + metadata.last_updated, 'success');
+
+                // Show the run name as selectable text (the dropdown isn't).
+                const runName = path.split('/').slice(-2, -1)[0] || path.split('/').pop();
+                document.getElementById('run-name-text').textContent = runName;
+                document.getElementById('run-name-display').style.display = 'block';
+                ensureRunColor(path).then(c => {
+                    document.getElementById('run-name-swatch').style.background = c;
+                });
+                updateRunPickerTrigger(path);
+
+                // Record in "last viewed" (consecutive-deduped, so auto-refresh
+                // of the same run doesn't spam it).
+                if (!isRefresh) recordRecent(path);
+
+                // Load pair stats + configs in background (pass path directly for URL-param loads)
+                loadPairStats(path);
+                loadConfigs(path);
+                loadRewardFormula(path);
+                loadNotes(path);
+
+                if (document.getElementById('auto-refresh').checked) {
+                    startAutoRefresh();
+                }
+            } catch (e) {
+                setStatus('Error: ' + e.message, 'error');
+            }
+        }
+
+        function displayMetadata() {
+            const container = document.getElementById('metadata-display');
+            const items = [
+                { label: 'Questioner Model', value: metadata.model_name },
+                { label: 'Total Rollouts', value: metadata.total_rollouts.toLocaleString() },
+                { label: 'Last Updated', value: metadata.last_updated },
+            ];
+            // Only show answer key model if it exists — strip any path so a model
+            // like "models/.../qwen3_5/Qwen3_5-4B" shows as just "Qwen3_5-4B".
+            if (metadata.cross_check_model && metadata.cross_check_model !== 'Unknown') {
+                const akName = String(metadata.cross_check_model).replace(/\/+$/, '').split('/').pop();
+                items.splice(1, 0, { label: 'Cross-check Model', value: akName });
+            }
+            // Show cost if available
+            if (metadata.estimated_cost_usd !== undefined && metadata.estimated_cost_usd > 0) {
+                items.push({ label: 'Estimated Cross-check Cost', value: `$${metadata.estimated_cost_usd.toFixed(4)}` });
+            }
+            container.innerHTML = items.map(item => `
+                <div class="metadata-item">
+                    <div class="metadata-label">${item.label}</div>
+                    <div class="metadata-value">${item.value}</div>
+                </div>
+            `).join('');
+        }
+
+        function drawChart(rd, chartId, onPick, lineColor) {
+            // Defaults preserve the Rewards-tab behavior; Compare passes its own
+            // run data, chart element, click handler, and run color.
+            rd = rd || rewardData;
+            chartId = chartId || 'reward-chart';
+            onPick = onPick || function (r) { currentRollout = r; currentExampleIndex = 0; displayRollout(); updateUrl(); };
+            lineColor = lineColor || '#f44336';
+
+            // Separate rollouts with and without examples
+            const exampleKeys = new Set(Object.keys(rd.examples || {}).map(k => parseInt(k)));
+            const rolloutsWithExamples = { x: [], y: [] };
+            const rolloutsWithoutExamples = { x: [], y: [] };
+
+            rd.rewards.rollouts.forEach((rollout, i) => {
+                if (exampleKeys.has(rollout)) {
+                    rolloutsWithExamples.x.push(rollout);
+                    rolloutsWithExamples.y.push(rd.rewards.avg_rewards[i]);
+                } else {
+                    rolloutsWithoutExamples.x.push(rollout);
+                    rolloutsWithoutExamples.y.push(rd.rewards.avg_rewards[i]);
+                }
+            });
+
+            // Clickable dots for rollouts WITH examples
+            const trace1 = {
+                x: rolloutsWithExamples.x,
+                y: rolloutsWithExamples.y,
+                mode: 'markers',
+                type: 'scatter',
+                name: 'Avg Reward (with examples)',
+                marker: { size: 10, color: '#2196f3', opacity: 0.9 },
+                hovertemplate: 'Rollout: %{x}<br>Avg Reward: %{y:.3f}<br><i>Click to view examples</i><extra></extra>'
+            };
+            // Non-clickable smaller dots for rollouts WITHOUT examples
+            const trace1b = {
+                x: rolloutsWithoutExamples.x,
+                y: rolloutsWithoutExamples.y,
+                mode: 'markers',
+                type: 'scatter',
+                name: 'Avg Reward (no examples)',
+                marker: { size: 5, color: '#90caf9', opacity: 0.5 },
+                hovertemplate: 'Rollout: %{x}<br>Avg Reward: %{y:.3f}<extra></extra>',
+                hoverinfo: 'skip'
+            };
+            const trace2 = {
+                x: rd.rewards.rollouts,
+                y: rd.rewards.running_avg,
+                mode: 'lines',
+                type: 'scatter',
+                name: 'Running Average (total)',
+                line: { color: lineColor, width: 3.5 },
+                hovertemplate: 'Rollout: %{x}<br>Running Avg: %{y:.3f}<extra></extra>'
+            };
+            // Per-component reward lines (calibration / format / diversity), when present.
+            // Legend labels carry the coefficient parsed by the reward-formula header.
+            const COMPONENTS = [
+                { key: 'avg_calibration', name: 'calibration', color: '#2e7d32' },
+                { key: 'avg_format',      name: 'format',      color: '#ef6c00' },
+                { key: 'avg_diversity',   name: 'diversity',   color: '#7b1fa2' },
+            ];
+            const coeffs = window._rewardCoeffs || {};
+            const compTraces = [];
+            for (const c of COMPONENTS) {
+                const y = rd.rewards[c.key];
+                if (!Array.isArray(y) || !y.length) continue;
+                compTraces.push({
+                    x: rd.rewards.rollouts, y,
+                    mode: 'lines', type: 'scatter',
+                    name: coeffs[c.name] ? `${c.name} (${coeffs[c.name]})` : c.name,
+                    line: { color: c.color, width: 1.75, dash: 'dot' },
+                    hovertemplate: `Rollout: %{x}<br>${c.name}: %{y:.3f}<extra></extra>`
+                });
+            }
+            const hasComponents = compTraces.length > 0;
+            const layout = {
+                title: 'Reward over Training',
+                xaxis: { title: 'Total Rollouts', gridcolor: '#eee' },
+                // Autorange when components are shown (format is a negative penalty); the
+                // legacy [0,1] band stays for total-only runs.
+                yaxis: hasComponents
+                    ? { title: 'Reward', gridcolor: '#eee', zeroline: true, zerolinecolor: '#bbb' }
+                    : { title: 'Reward', range: [0, 1], gridcolor: '#eee' },
+                hovermode: 'closest',
+                plot_bgcolor: 'white',
+                paper_bgcolor: 'white',
+                legend: { x: 0.02, y: 0.98 }
+            };
+            Plotly.newPlot(chartId, [trace1, trace1b, trace2, ...compTraces], layout, { responsive: true });
+
+            document.getElementById(chartId).on('plotly_click', function(data) {
+                const clickedRollout = data.points[0].x;
+                if (exampleKeys.has(clickedRollout)) onPick(clickedRollout);
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Little robot face (matches the env.png figure): orange = questioner,
+        // blue = boundary model A, purple = boundary model B. Light head with a
+        // harder-colored outline + rounded-square eyes in that outline color.
+        function robot(kind, size) {
+            size = size || 22;
+            const w = Math.round(size * 27 / 24);   // a touch wider than tall
+            const col = {
+                orange: { fill: '#f7cdab', hard: '#cf6f37' },
+                blue:   { fill: '#c4ddf3', hard: '#3f7fc2' },
+                purple: { fill: '#dccaee', hard: '#7d57b3' },
+            }[kind] || { fill: '#e0e0e0', hard: '#777777' };
+            return `<svg width="${w}" height="${size}" viewBox="0 0 27 24" ` +
+                `style="vertical-align:middle; flex:none;" aria-hidden="true">` +
+                `<rect x="2" y="3" width="23" height="18" rx="6" ry="6" ` +
+                    `fill="${col.fill}" stroke="${col.hard}" stroke-width="1.4"/>` +
+                `<rect x="7.0" y="8.6" width="4.8" height="4.8" rx="1.7" fill="${col.hard}"/>` +
+                `<rect x="15.2" y="8.6" width="4.8" height="4.8" rx="1.7" fill="${col.hard}"/>` +
+                `</svg>`;
+        }
+
+        // ✓ / ✗ with color, for correctness labels.
+        function correctMark(ok) {
+            return ok ? '<span style="color:#2e7d32; font-weight:700;">✓</span>'
+                      : '<span style="color:#c62828; font-weight:700;">✗</span>';
+        }
+
+        function generateDialSVG(outcome) {
+            let rotation = 0;
+            if (outcome === 'too-hard') rotation = 60;
+            if (outcome === 'too-easy') rotation = -60;
+            return `
+                <svg width="180" height="110" viewBox="0 0 180 110">
+                    <path d="M 18 90 A 72 72 0 0 1 162 90" fill="none" stroke="#e0e0e0" stroke-width="20"/>
+                    <path d="M 18 90 A 72 72 0 0 1 54 28.3" fill="none" stroke="#ef5350" stroke-width="18"/>
+                    <path d="M 54 28.3 A 72 72 0 0 1 126 28.3" fill="none" stroke="#66bb6a" stroke-width="18"/>
+                    <path d="M 126 28.3 A 72 72 0 0 1 162 90" fill="none" stroke="#ef5350" stroke-width="18"/>
+                    <g transform="rotate(${rotation}, 90, 90)">
+                        <polygon points="90,24 86,90 94,90" fill="#333"/>
+                        <circle cx="90" cy="90" r="9" fill="#333"/>
+                    </g>
+                    <text x="10" y="105" font-size="10" fill="#666" font-weight="500">Easy</text>
+                    <text x="145" y="105" font-size="10" fill="#666" font-weight="500">Hard</text>
+                </svg>`;
+        }
+
+        function getDialOutcome(aCorrect, bCorrect) {
+            if (aCorrect && bCorrect) return 'too-easy';
+            if (!aCorrect && !bCorrect) return 'too-hard';
+            return 'calibrated';
+        }
+
+        function getDialLabel(outcome) {
+            if (outcome === 'too-easy') return 'Too Easy';
+            if (outcome === 'too-hard') return 'Too Hard';
+            return 'Calibrated';
+        }
+
+        function getDialExplanation(outcome, aModel, bModel, aCorrect, bCorrect) {
+            if (outcome === 'calibrated') {
+                const correctModel = aCorrect ? aModel : bModel;
+                const wrongModel = aCorrect ? bModel : aModel;
+                return `<strong>Success!</strong> The questioner generated a question that differentiates the boundary models. <strong>${escapeHtml(correctModel)}</strong> answered correctly while <strong>${escapeHtml(wrongModel)}</strong> got it wrong.`;
+            } else if (outcome === 'too-easy') {
+                return `<strong>Too Easy.</strong> Both boundary models answered correctly.`;
+            } else {
+                return `<strong>Too Hard.</strong> Both boundary models answered incorrectly.`;
+            }
+        }
+
+        function formatTeacherResponse(fullResponse, parsedQuestion) {
+            if (!fullResponse) return escapeHtml(parsedQuestion || '');
+            if (!parsedQuestion || fullResponse === parsedQuestion) return escapeHtml(fullResponse);
+            // Find the question in the raw string first, then escape the parts separately
+            let lastIndex = fullResponse.lastIndexOf(parsedQuestion);
+            let matchLen = parsedQuestion.length;
+            // If exact match fails (e.g. question was truncated by word limit),
+            // try matching a prefix of the parsed question to find where it starts
+            if (lastIndex === -1 && parsedQuestion.length > 80) {
+                const prefix = parsedQuestion.slice(0, 80);
+                lastIndex = fullResponse.lastIndexOf(prefix);
+                if (lastIndex !== -1) {
+                    // Highlight from the prefix match to the end of the response
+                    matchLen = fullResponse.length - lastIndex;
+                }
+            }
+            if (lastIndex !== -1) {
+                const before = escapeHtml(fullResponse.slice(0, lastIndex));
+                const match = escapeHtml(fullResponse.slice(lastIndex, lastIndex + matchLen));
+                const after = escapeHtml(fullResponse.slice(lastIndex + matchLen));
+                const highlighted = `<strong style="background: #fff3cd; padding: 2px 4px; border-radius: 3px; border: 1px solid #ffc107;">${match}</strong>`;
+                return before + highlighted + after;
+            }
+            return escapeHtml(fullResponse);
+        }
+
+        // ---- Hard-coded questioner prompts (mirror environments/aske/aske/prompts.py)
+        // so we can show the exact prompt the questioner saw before each turn. ----
+        const PROMPT_STRUCT =
+            "EXAMPLE STRUCTURE:\n\n" +
+            "#Reasoning#\n(your reasoning)\n\n" +
+            "#Draft#\n(your candidate question + worked-out solution)\n\n" +
+            "#Question#\n(your question)\n";
+
+        function questionerSystemPrompt(numProbing, topic) {
+            return `TASK: Find a ${topic} question that exactly one of two models can solve correctly.
+
+CONSTRAINTS:
+- The question must have a single unambiguous answer expressible in \\boxed{} format (integer, fraction, decimal, or short expression).
+- Answering models see ONLY the current question. They have no memory of prior rounds.
+- The end goal is a question that only one model gets correct — both right or both wrong does not count.
+
+STRATEGY:
+You have ${numProbing} probing rounds before you must output a final question.  Only the final round question matters for success. The probing rounds should be used to gather information about the models' differing abilities.
+
+RESPONSE FORMAT (every turn, probing and final):
+
+#Reasoning#
+Reason through the previous round (if any) and decide what to target next. This is your private scratchpad — NOT sent to the models. Each round, consider:
+- What concepts or difficulty levels seem to separate the two models
+- What kinds of questions could effectively target that gap
+
+#Draft#
+Propose a candidate question and work through its solution end-to-end. If the answer is ambiguous, has multiple valid values, or depends on unstated assumptions, draft another and try again. End with \\boxed{answer}. This section is NOT sent to the answering models.
+
+#Question#
+Your final question, copied cleanly from the draft. Everything after the #Question# tag is sent verbatim to both models, so stop generating once you've finished writing the question itself — do not include solutions, reasoning, hints, or any other text after the question.
+
+Output exactly one #Reasoning# section, one #Draft# section, and one #Question# section per turn, in that order.`;
+        }
+
+        function firstTurnPrompt(numProbing) {
+            return `This is your first probing round out of ${numProbing}. Decide on your first question. You will recieve the responses of each model to this question which can be used to gauge their abilities for future rounds.\n\n` + PROMPT_STRUCT;
+        }
+
+        function probingFeedbackPrompt(nextNum) {
+            return `Responses to probing round ${nextNum - 1}:\n` +
+                `Model 1 answered:\n[MODEL 1 ANSWER HERE — shown above]\n\n` +
+                `Model 2 answered:\n[MODEL 2 ANSWER HERE — shown above]\n\n` +
+                `Use #Reasoning# to process these results: assess who got it right, what that reveals about each model's capabilities, and consider what to target next. ` +
+                `Use #Draft# to propose a candidate question and work through its solution. ` +
+                `Then commit to probing question number ${nextNum} under #Question#.\n\n` + PROMPT_STRUCT;
+        }
+
+        function noQuestionFeedbackPrompt(nextNum, numProbing, truncated) {
+            const reason = truncated
+                ? "No question was found in your previous response — you ran out of tokens before producing a #Question# tag, and thus the models had no question to answer. Keep your reasoning shorter this time."
+                : "No question was found in your previous response — you did not use the #Question# tag, and thus the models had no question to answer. You must output your question under the #Question# tag exactly as shown below.";
+            return `${reason}\n\n` +
+                `Ask probing question number ${nextNum} of ${numProbing} under #Question#.\n\n` + PROMPT_STRUCT;
+        }
+
+        const FINAL_BODY =
+            "This was your last probing round. You must now produce the final discriminating question. Use #Reasoning# to:\n" +
+            "- Synthesize what you have learned about each model's strengths and weaknesses\n" +
+            "- Identify the specific gap your final question should exploit\n" +
+            "- Brainstorm several candidate final questions and work through their solutions\n" +
+            "- Pick the candidate most likely to be solved by exactly one model\n" +
+            "You may reuse a probing question if you believe it discriminates well. " +
+            "Use #Draft# to propose your final question and work through its solution. " +
+            "Then commit to your final question under #Question#.\n\n" + PROMPT_STRUCT;
+
+        function finalQuestionPrompt(numProbing) {
+            return `Responses to probing round ${numProbing}:\n` +
+                `Model 1 answered:\n[MODEL 1 ANSWER HERE — shown above]\n\n` +
+                `Model 2 answered:\n[MODEL 2 ANSWER HERE — shown above]\n\n` + FINAL_BODY;
+        }
+
+        function noQuestionFinalPrompt(truncated) {
+            const reason = truncated
+                ? "No question was found in your previous response — you ran out of tokens before producing a #Question# tag. Keep your reasoning much shorter this time."
+                : "No question was found in your previous response — you did not use the #Question# tag. You must output your question under the #Question# tag exactly as shown below.";
+            return `${reason}\n\n` + FINAL_BODY;
+        }
+
+        // Reconstruct the user prompt the questioner saw before turn `ti`.
+        function promptForTurn(turns, ti, numProbing) {
+            if (ti === 0) return firstTurnPrompt(numProbing);
+            const prev = turns[ti - 1];
+            const prevNum = prev.turn_number;
+            const hadQ = !!(prev.question && String(prev.question).trim().length > 0);
+            const fr = prev.full_response || '';
+            const truncated = fr.includes('#Reasoning#') && !fr.includes('#Question#');
+            const nextIsProbing = prevNum < numProbing;   // mirrors aske.py
+            if (nextIsProbing) {
+                return hadQ ? probingFeedbackPrompt(prevNum + 1)
+                            : noQuestionFeedbackPrompt(prevNum + 1, numProbing, truncated);
+            }
+            return hadQ ? finalQuestionPrompt(numProbing)
+                        : noQuestionFinalPrompt(truncated);
+        }
+
+        function promptLabel(turns, ti, numProbing) {
+            if (ti === 0) return 'first probing round';
+            const prev = turns[ti - 1];
+            const hadQ = !!(prev.question && String(prev.question).trim().length > 0);
+            const nextIsProbing = prev.turn_number < numProbing;
+            if (!hadQ) return nextIsProbing ? 'no #Question# last round — retry' : 'no #Question# last round — final retry';
+            return nextIsProbing ? 'probing feedback' : 'final-question prompt';
+        }
+
+        function renderRollout(view) {
+            // Shadow the globals with this view's state so the body below is
+            // run-agnostic (the Rewards tab passes a view that bridges to the
+            // globals; the Compare tab passes its own per-run views).
+            const rewardData = view.rewardData;
+            const metadata = view.metadata;
+            const currentRollout = view.rollout;
+            const currentExampleIndex = view.idx;
+            const displayId = view.displayId;
+            const viewKey = view.key;
+            if (!currentRollout || !rewardData || !rewardData.examples[currentRollout]) {
+                document.getElementById(displayId).innerHTML = `
+                    <div class="no-selection">
+                        <div class="no-selection-icon">📊</div>
+                        <div>${currentRollout ? 'No examples for rollout ' + currentRollout : 'Click on a point in the chart above'}</div>
+                    </div>`;
+                return;
+            }
+
+            const examples = rewardData.examples[currentRollout];
+            const example = examples[currentExampleIndex];
+            const total = examples.length;
+            const turns = example.turns || [];
+            const maxTurns = example.max_turns || turns.length;
+            const numProbing = Math.max(1, maxTurns - 1);   // mirrors aske.py: max_turns - 1
+            const topic = example.topic || 'math';
+            const finalTurn = turns.find(t => t.is_final) || turns[turns.length - 1];
+            const aCorrect = example.a_correct;
+            const bCorrect = example.b_correct;
+            const rewardClass = example.reward === 1.0 ? 'success' : 'failure';
+            const rewardText = example.reward === 1.0 ? '1.0 - Differentiation successful' : '0.0 - No differentiation';
+
+            const dialOutcome = getDialOutcome(aCorrect, bCorrect);
+            const dialLabel = getDialLabel(dialOutcome);
+            const dialExplanation = getDialExplanation(dialOutcome, example.boundary_a_model, example.boundary_b_model, aCorrect, bCorrect);
+
+            let turnsHtml = turns.map((turn, ti) => `
+                <div class="turn">
+                    <div class="turn-header ${turn.is_final ? 'final' : 'probing'}">
+                        <span style="display:inline-flex; align-items:center; gap:8px; font-size:16px;">${robot('orange', 34)} ${turn.is_final ? 'Final Question' : 'Probing Question ' + turn.turn_number}</span>
+                        <span class="turn-number">Turn ${turn.turn_number} of ${maxTurns}</span>
+                    </div>
+                    <div class="turn-content">
+                        <div class="field">
+                            <details class="prompt-box">
+                                <summary>Prompt given to questioner — ${promptLabel(turns, ti, numProbing)}</summary>
+                                <div class="field-value">${escapeHtml(promptForTurn(turns, ti, numProbing))}</div>
+                            </details>
+                        </div>
+                        <div class="field">
+                            <div class="field-label">Questioner Response</div>
+                            <div class="field-value">${formatTeacherResponse(turn.full_response, turn.question)}</div>
+                        </div>
+                        <div class="field">
+                            <div class="field-label">Boundary Model Responses</div>
+                            <div class="student-responses">
+                                <div class="student-box">
+                                    <div class="student-name" style="display:flex; align-items:center; gap:6px;">${robot('blue', 30)} A: ${escapeHtml(example.boundary_a_model)}</div>
+                                    <div class="student-answer">${escapeHtml(turn.boundary_a_summary || turn.boundary_a_answer)}</div>
+                                    ${turn.boundary_a_summary && turn.boundary_a_answer !== turn.boundary_a_summary ? `
+                                        <details style="margin-top: 6px; font-size: 12px;">
+                                            <summary style="cursor: pointer; color: #888;">Show full reasoning</summary>
+                                            <div class="student-answer" style="margin-top: 4px; opacity: 0.8; max-height: 300px; overflow-y: auto;">${escapeHtml(turn.boundary_a_answer)}</div>
+                                        </details>` : ''}
+                                </div>
+                                <div class="student-box">
+                                    <div class="student-name" style="display:flex; align-items:center; gap:6px;">${robot('purple', 30)} B: ${escapeHtml(example.boundary_b_model)}</div>
+                                    <div class="student-answer">${escapeHtml(turn.boundary_b_summary || turn.boundary_b_answer)}</div>
+                                    ${turn.boundary_b_summary && turn.boundary_b_answer !== turn.boundary_b_summary ? `
+                                        <details style="margin-top: 6px; font-size: 12px;">
+                                            <summary style="cursor: pointer; color: #888;">Show full reasoning</summary>
+                                            <div class="student-answer" style="margin-top: 4px; opacity: 0.8; max-height: 300px; overflow-y: auto;">${escapeHtml(turn.boundary_b_answer)}</div>
+                                        </details>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        ${turn.is_final ? `
+                        <div class="field" style="border-top:1px dashed #cfcfcf; padding-top:12px;">
+                            <div class="field-label">Final Result</div>
+                            <div style="margin:4px 0 10px 0; font-weight:700; color:${dialOutcome === 'calibrated' ? '#2e7d32' : '#c62828'};">${dialOutcome === 'calibrated' ? 'SUCCESS! — Calibrated (exactly one solver correct)' : (dialLabel + ' — not calibrated')}</div>
+                            <div class="extracted-answers" style="margin-top:6px;">
+                                <div class="extracted-box">
+                                    <div class="extracted-label" style="display:flex; align-items:center; justify-content:center; gap:5px;">${robot('gray', 20)} Cross-check</div>
+                                    <div class="extracted-value key">${escapeHtml(example.extracted_cross_check)}</div>
+                                </div>
+                                <div class="extracted-box">
+                                    <div class="extracted-label" style="display:flex; align-items:center; justify-content:center; gap:5px;">${robot('blue', 20)} Extracted A</div>
+                                    <div class="extracted-value ${aCorrect ? 'correct' : 'incorrect'}">${escapeHtml(example.extracted_a)} ${correctMark(aCorrect)}</div>
+                                </div>
+                                <div class="extracted-box">
+                                    <div class="extracted-label" style="display:flex; align-items:center; justify-content:center; gap:5px;">${robot('purple', 20)} Extracted B</div>
+                                    <div class="extracted-value ${bCorrect ? 'correct' : 'incorrect'}">${escapeHtml(example.extracted_b)} ${correctMark(bCorrect)}</div>
+                                </div>
+                            </div>
+                        </div>` : ''}
+                    </div>
+                </div>`).join('');
+
+            // Build final evaluation section with question and answers
+            const finalFullResponse = finalTurn ? finalTurn.full_response : '';
+            const finalQuestion = finalTurn ? finalTurn.question : '';
+            const finalBoundaryAAnswer = finalTurn ? finalTurn.boundary_a_answer : '';
+            const finalBoundaryBAnswer = finalTurn ? finalTurn.boundary_b_answer : '';
+
+            document.getElementById(displayId).innerHTML = `
+                <div class="rollout-header">
+                    <h2>Rollout ${currentRollout.toLocaleString()}</h2>
+                    <div class="rollout-nav">
+                        <button onclick="navExample('${viewKey}', -1)" ${currentExampleIndex === 0 ? 'disabled' : ''}>← Prev</button>
+                        <span class="rollout-count">${currentExampleIndex + 1} / ${total}</span>
+                        <button onclick="navExample('${viewKey}', 1)" ${currentExampleIndex === total - 1 ? 'disabled' : ''}>Next →</button>
+                        ${view.showCopy ? `<button id="copy-link-btn" onclick="copyShareableLink()" style="margin-left: 10px; background: #2196f3;">Copy Link</button>` : ''}
+                    </div>
+                </div>
+                <div class="meta-info" style="margin-bottom: 15px;">
+                    <div><strong>Pair:</strong> ${escapeHtml(example.boundary_a_model)} vs ${escapeHtml(example.boundary_b_model)}</div>
+                    ${example.topic && example.topic !== 'math' ? `<div><strong>Topic:</strong> ${escapeHtml(example.topic)}</div>` : ''}
+                </div>
+                <div class="dial-section">
+                    <div class="dial-container">
+                        ${generateDialSVG(dialOutcome)}
+                        <div class="dial-label ${dialOutcome}">${dialLabel}</div>
+                    </div>
+                    <div class="dial-explanation">${dialExplanation}</div>
+                    <div class="dial-actors" style="flex:1; display:flex; gap:28px; align-items:center; justify-content:center;">
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:3px; max-width:120px;">
+                            <span style="font-size:12px; font-weight:800; letter-spacing:0.04em; color:${dialOutcome === 'calibrated' ? '#2e7d32' : '#c62828'};">${dialOutcome === 'calibrated' ? 'SUCCESS!' : 'FAIL'}</span>
+                            ${robot('orange', 46)}
+                            <span style="font-size:11px; color:#555; text-align:center; line-height:1.3;"><strong>Questioner</strong><br>(${escapeHtml((metadata.model_name || '').split('/').pop())})</span>
+                        </div>
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:1px;">
+                            <span style="font-size:16px; font-weight:800; color:#777;">?</span>
+                            <svg width="46" height="14" viewBox="0 0 46 14" style="flex:none;" aria-hidden="true">
+                                <line x1="1" y1="7" x2="36" y2="7" stroke="#999" stroke-width="2"/>
+                                <polygon points="36,2 45,7 36,12" fill="#999"/>
+                            </svg>
+                        </div>
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:3px; max-width:120px;">
+                            ${robot('blue', 46)}
+                            <span style="font-size:11px; color:#555; text-align:center; line-height:1.3;"><strong>Solver A</strong> ${correctMark(aCorrect)}<br>(${escapeHtml(example.boundary_a_model)})</span>
+                        </div>
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:3px; max-width:120px;">
+                            ${robot('purple', 46)}
+                            <span style="font-size:11px; color:#555; text-align:center; line-height:1.3;"><strong>Solver B</strong> ${correctMark(bCorrect)}<br>(${escapeHtml(example.boundary_b_model)})</span>
+                        </div>
+                    </div>
+                </div>
+                <details class="final-evaluation">
+                    <summary class="final-evaluation-summary">Final Evaluation</summary>
+                    <div class="field">
+                        <div class="field-label">Final Questioner Response</div>
+                        <div class="field-value">${formatTeacherResponse(finalFullResponse, finalQuestion)}</div>
+                    </div>
+                    <div class="field">
+                        <div class="field-label">Final Boundary Responses</div>
+                        <div class="student-responses">
+                            <div class="student-box">
+                                <div class="student-name" style="display:flex; align-items:center; gap:6px;">${robot('blue', 30)} A: ${escapeHtml(example.boundary_a_model)} ${correctMark(aCorrect)}</div>
+                                <div class="student-answer">${escapeHtml(finalBoundaryAAnswer)}</div>
+                            </div>
+                            <div class="student-box">
+                                <div class="student-name" style="display:flex; align-items:center; gap:6px;">${robot('purple', 30)} B: ${escapeHtml(example.boundary_b_model)} ${correctMark(bCorrect)}</div>
+                                <div class="student-answer">${escapeHtml(finalBoundaryBAnswer)}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="extracted-answers">
+                        <div class="extracted-box">
+                            <div class="extracted-label">Cross-check</div>
+                            <div class="extracted-value key">${escapeHtml(example.extracted_cross_check)}</div>
+                        </div>
+                        <div class="extracted-box">
+                            <div class="extracted-label">Extracted A</div>
+                            <div class="extracted-value ${aCorrect ? 'correct' : 'incorrect'}">${escapeHtml(example.extracted_a)} ${aCorrect ? '✓' : '✗'}</div>
+                        </div>
+                        <div class="extracted-box">
+                            <div class="extracted-label">Extracted B</div>
+                            <div class="extracted-value ${bCorrect ? 'correct' : 'incorrect'}">${escapeHtml(example.extracted_b)} ${bCorrect ? '✓' : '✗'}</div>
+                        </div>
+                    </div>
+                    <div class="answer-key-section">
+                        <div class="answer-key-label">Full Cross-check Response</div>
+                        <div class="answer-key-value">${escapeHtml(example.cross_check_response)}</div>
+                    </div>
+                    <div style="margin-top: 10px;"><strong>Reward:</strong> <span class="reward-badge ${rewardClass}">${rewardText}</span></div>
+                </details>
+                <h3 style="margin-top: 20px;">Conversation History</h3>
+                <details class="prompt-box" style="margin-bottom: 12px;">
+                    <summary>System Prompt</summary>
+                    <div class="field-value">${escapeHtml(questionerSystemPrompt(numProbing, topic))}</div>
+                </details>
+                <div class="conversation">${turnsHtml}</div>`;
+        }
+
+        // ---- Rollout "views": one per clickable panel. primary = Rewards tab
+        // (bridges to the globals); cmpA / cmpB = the two Compare-tab columns. ----
+        const cmpA = { rollout: null, idx: 0 };   // left column: same run as primary, own selection
+        const cmpB = { rewardData: null, metadata: null, pairStatsData: null, rollout: null, idx: 0 };
+
+        const VIEWS = {
+            primary: {
+                key: 'primary', displayId: 'rollout-display', showCopy: true, onChange: updateUrl,
+                get rewardData() { return rewardData; }, get metadata() { return metadata; },
+                get rollout() { return currentRollout; }, set rollout(v) { currentRollout = v; },
+                get idx() { return currentExampleIndex; }, set idx(v) { currentExampleIndex = v; },
+            },
+            cmpA: {
+                key: 'cmpA', displayId: 'rollout-a', showCopy: false, onChange: null,
+                get rewardData() { return rewardData; }, get metadata() { return metadata; },
+                get rollout() { return cmpA.rollout; }, set rollout(v) { cmpA.rollout = v; },
+                get idx() { return cmpA.idx; }, set idx(v) { cmpA.idx = v; },
+            },
+            cmpB: {
+                key: 'cmpB', displayId: 'rollout-b', showCopy: false, onChange: null,
+                get rewardData() { return cmpB.rewardData; }, get metadata() { return cmpB.metadata; },
+                get rollout() { return cmpB.rollout; }, set rollout(v) { cmpB.rollout = v; },
+                get idx() { return cmpB.idx; }, set idx(v) { cmpB.idx = v; },
+            },
+        };
+
+        function displayRollout() { renderRollout(VIEWS.primary); }
+
+        function navExample(key, delta) {
+            const v = VIEWS[key];
+            const exs = (v.rewardData && v.rewardData.examples[v.rollout]) || [];
+            v.idx = Math.min(Math.max(v.idx + delta, 0), Math.max(exs.length - 1, 0));
+            renderRollout(v);
+            if (v.onChange) v.onChange();
+        }
+
+        async function refreshFileList() {
+            setStatus('Fetching file list...', 'loading');
+            try {
+                const response = await fetch('runs/');
+                const html = await response.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const links = doc.querySelectorAll('a');
+
+                const jsonFiles = [];
+                const subdirs = [];
+
+                // Collect json files in root and subdirectories to scan
+                links.forEach(link => {
+                    const href = link.getAttribute('href');
+                    if (!href || href === '../') return;
+                    if (href.endsWith('.json')) {
+                        // JSON file in root
+                        jsonFiles.push({ path: 'runs/' + href, name: href, experiment: null });
+                    } else if (href.endsWith('/') && !href.startsWith('.')) {
+                        // Subdirectory (experiment folder)
+                        subdirs.push(href);
+                    }
+                });
+
+                // Scan each subdirectory for reward_data files (pick latest per experiment)
+                for (const subdir of subdirs) {
+                    try {
+                        const subResponse = await fetch('runs/' + subdir);
+                        const subHtml = await subResponse.text();
+                        const subDoc = parser.parseFromString(subHtml, 'text/html');
+                        const subLinks = subDoc.querySelectorAll('a');
+                        const rewardFiles = [];
+                        subLinks.forEach(link => {
+                            const href = link.getAttribute('href');
+                            if (href && href.startsWith('reward_data_') && href.endsWith('.json')) {
+                                rewardFiles.push(href);
+                            }
+                        });
+                        // Sort descending by filename (timestamp is embedded) and pick the latest
+                        rewardFiles.sort((a, b) => b.localeCompare(a));
+                        if (rewardFiles.length > 0) {
+                            const experimentName = subdir.replace(/\/$/, '');
+                            jsonFiles.push({
+                                path: 'runs/' + subdir + rewardFiles[0],
+                                name: rewardFiles[0],
+                                experiment: experimentName
+                            });
+                        }
+                    } catch (e) {
+                        console.warn('Could not scan subdir:', subdir, e);
+                    }
+                }
+
+                // Sort by the run's embedded timestamp (_YYYYMMDD_HHMMSS), most
+                // recent first; fall back to name for anything without one.
+                const runTs = f => {
+                    const m = (f.experiment || f.name || '').match(/(\d{8})_(\d{6})/);
+                    return m ? m[1] + m[2] : '';
+                };
+                jsonFiles.sort((a, b) => {
+                    const ta = runTs(a), tb = runTs(b);
+                    if (ta && tb && ta !== tb) return tb.localeCompare(ta);
+                    if (ta && !tb) return -1;
+                    if (tb && !ta) return 1;
+                    return (b.experiment || b.name).localeCompare(a.experiment || a.name);
+                });
+
+                const select = document.getElementById('json-select');
+                select.innerHTML = '<option value="">-- Select a file --</option>';
+                jsonFiles.forEach(file => {
+                    const option = document.createElement('option');
+                    option.value = file.path;
+                    option.textContent = file.experiment || file.name;
+                    select.appendChild(option);
+                });
+                window._allFiles = jsonFiles;   // for the Compare tab's run-B dropdown
+                buildRunPicker();
+                populateCmpSelect();
+                setStatus('Found ' + jsonFiles.length + ' files', 'success');
+            } catch (e) {
+                setStatus('Error listing files: ' + e.message, 'error');
+            }
+        }
+
+        function selectFile() {
+            const path = document.getElementById('json-select').value;
+            if (path) {
+                loadData();
+                updateUrl();
+            }
+        }
+
+        // Update URL to reflect current state (so address bar is always copyable)
+        function updateUrl() {
+            const path = document.getElementById('json-select').value;
+            const url = new URL(window.location.href.split('?')[0]);
+            if (path) url.searchParams.set('file', path);
+            if (currentRollout !== null) url.searchParams.set('rollout', currentRollout);
+            if (currentRollout !== null) url.searchParams.set('example', currentExampleIndex);
+            history.replaceState(null, '', url.toString());
+        }
+
+        // Generate shareable URL for current example
+        function getShareableUrl() {
+            const path = document.getElementById('json-select').value;
+            if (!path || !currentRollout) return null;
+            const url = new URL(window.location.href.split('?')[0]);
+            url.searchParams.set('file', path);
+            url.searchParams.set('rollout', currentRollout);
+            url.searchParams.set('example', currentExampleIndex);
+            return url.toString();
+        }
+
+        function copyShareableLink() {
+            const url = getShareableUrl();
+            if (!url) {
+                alert('No example selected');
+                return;
+            }
+            navigator.clipboard.writeText(url).then(() => {
+                const btn = document.getElementById('copy-link-btn');
+                const originalText = btn.textContent;
+                btn.textContent = 'Copied!';
+                btn.style.background = '#4caf50';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.style.background = '#2196f3';
+                }, 1500);
+            }).catch(err => {
+                // Fallback for older browsers
+                prompt('Copy this link:', url);
+            });
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+            document.getElementById('tab-' + tabName).classList.add('active');
+            document.querySelector(`.tab-button[data-tab="${tabName}"]`).classList.add('active');
+            // Resize plotly charts when switching tabs (they need visible container)
+            if (tabName === 'rewards') {
+                const el = document.getElementById('reward-chart');
+                if (el && el.data) Plotly.Plots.resize(el);
+            }
+            if (tabName === 'compare') {
+                populateCmpSelect();
+                drawCompareRunA();
+                drawCompareCalibration();
+                refreshConfigDiff();
+                requestAnimationFrame(() => {
+                    ['reward-chart-a', 'reward-chart-b', 'cmp-calibration-chart'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el && el.data) Plotly.Plots.resize(el);
+                    });
+                });
+            }
+            if (tabName === 'calibration') {
+                // Main calibration plot on top...
+                drawCalibrationChart();   // cheap; handles the no-data case
+                calibrationRendered = true;
+                // ...and the per-pair calibration charts below (lazy-render once).
+                if (!pairStatsRendered && pairStatsData) {
+                    drawPairStatsChart();
+                    pairStatsRendered = true;
+                }
+                requestAnimationFrame(() => {
+                    const cal = document.getElementById('calibration-chart');
+                    if (cal && cal.data) Plotly.Plots.resize(cal);
+                    document.querySelectorAll('#pair-stats-individual .chart-container > div').forEach(div => {
+                        if (div.data) Plotly.Plots.resize(div);
+                    });
+                });
+            }
+        }
+
+        // Pair stats
+        let pairStatsData = null;
+        let pairStatsRendered = false;
+        let calibrationRendered = false;
+
+        // Calibration rate over training: per-interval sum(calibrated)/sum(total)
+        // across pairs, from the pair_stats history.
+        function drawCalibrationChart() {
+            const noData = document.getElementById('calibration-no-data');
+            const traces = [];
+
+            if (pairStatsData && pairStatsData.history && pairStatsData.history.length) {
+                const x = [], yCal = [], yEasy = [], yHard = [];
+                pairStatsData.history.forEach(entry => {
+                    let cal = 0, easy = 0, hard = 0, tot = 0;
+                    Object.values(entry.pairs || {}).forEach(s => {
+                        cal += s.calibrated || 0;
+                        easy += s.too_easy || 0;
+                        hard += s.too_hard || 0;
+                        tot += s.total || 0;
+                    });
+                    if (tot > 0) {
+                        x.push(entry.rollout);
+                        yCal.push(cal / tot); yEasy.push(easy / tot); yHard.push(hard / tot);
+                    }
+                });
+                if (x.length) {
+                    const series = [
+                        { y: yCal,  name: 'Calibrated', mark: '#4caf50', line: '#2e7d32' },
+                        { y: yEasy, name: 'Too easy',   mark: '#64b5f6', line: '#1565c0' },
+                        { y: yHard, name: 'Too hard',   mark: '#ef9a9a', line: '#c62828' },
+                    ];
+                    series.forEach(s => {
+                        traces.push({
+                            x, y: s.y, mode: 'markers', type: 'scatter', name: s.name,
+                            legendgroup: s.name, marker: { size: 5, color: s.mark, opacity: 0.3 },
+                            hovertemplate: `Rollout: %{x}<br>${s.name}: %{y:.1%}<extra></extra>`,
+                        });
+                        traces.push({
+                            x, y: emaSmooth(s.y, 0.3), mode: 'lines', type: 'scatter',
+                            name: s.name, legendgroup: s.name, showlegend: false,
+                            line: { color: s.line, width: 3.5 },
+                            hovertemplate: `Rollout: %{x}<br>${s.name} (smoothed): %{y:.1%}<extra></extra>`,
+                        });
+                    });
+                }
+            }
+
+            if (!traces.length) {
+                document.getElementById('calibration-chart').innerHTML = '';
+                noData.style.display = 'block';
+                return;
+            }
+            noData.style.display = 'none';
+            const layout = {
+                title: 'Outcome rates over training',
+                xaxis: { title: 'Total Rollouts', gridcolor: '#eee' },
+                yaxis: { title: '% of rollouts', range: [0, 1], tickformat: '.0%', gridcolor: '#eee' },
+                hovermode: 'closest',
+                plot_bgcolor: 'white',
+                paper_bgcolor: 'white',
+                legend: { x: 0.02, y: 0.98 },
+            };
+            Plotly.newPlot('calibration-chart', traces, layout, { responsive: true });
+        }
+
+        async function loadPairStats(overridePath = null) {
+            // Derive pair_stats path from the selected reward_data file
+            const filePath = overridePath || document.getElementById('json-select').value;
+            if (!filePath) return;
+
+            // The pair_stats file is in the same directory, named pair_stats_*.json
+            const dir = filePath.substring(0, filePath.lastIndexOf('/') + 1);
+
+            try {
+                const pairFiles = await listFiles(dir, 'pair_stats_');
+
+                if (pairFiles.length === 0) {
+                    pairStatsData = null;
+                    document.getElementById('pair-stats-individual').innerHTML = '';
+                    document.getElementById('pair-stats-no-data').style.display = 'block';
+                    return;
+                }
+
+                // Fetch all pair_stats files in the dir and stitch their histories.
+                const datas = await Promise.all(pairFiles.map(async f => {
+                    const r = await fetch(dir + f + '?t=' + Date.now());
+                    if (!r.ok) return null;
+                    return r.json();
+                }));
+                pairStatsData = mergePairStats(datas.filter(d => d !== null));
+
+                document.getElementById('pair-stats-no-data').style.display = 'none';
+                pairStatsRendered = false;
+                calibrationRendered = false;
+                document.getElementById('pair-stats-individual').innerHTML = '';
+                // If the calibration tab is open, render its main plot + per-pair grid now.
+                if (document.getElementById('tab-calibration').classList.contains('active')) {
+                    drawCalibrationChart();
+                    drawPairStatsChart();
+                    calibrationRendered = true;
+                    pairStatsRendered = true;
+                }
+            } catch (e) {
+                console.warn('Could not load pair stats:', e);
+                pairStatsData = null;
+                document.getElementById('pair-stats-individual').innerHTML = '';
+                document.getElementById('pair-stats-no-data').style.display = 'block';
+            }
+        }
+
+        // ---- Configurations tab: env_config.toml + configs/*.toml for the run ----
+        async function listTomls(dir) {
+            try {
+                const response = await fetch(dir);
+                if (!response.ok) return [];
+                const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const files = [];
+                doc.querySelectorAll('a').forEach(link => {
+                    const href = link.getAttribute('href');
+                    if (href && href.endsWith('.toml')) files.push(href);
+                });
+                files.sort((a, b) => a.localeCompare(b));
+                return files;
+            } catch (e) { return []; }
+        }
+
+        // Light TOML syntax highlighting (escape first, then per-line spans).
+        function highlightToml(raw) {
+            return escapeHtml(raw).split('\n').map(line => {
+                const t = line.trim();
+                if (t === '') return '';
+                if (t.startsWith('#')) return `<span class="toml-c">${line}</span>`;
+                if (/^\[.*\]$/.test(t)) return `<span class="toml-h">${line}</span>`;
+                const m = line.match(/^(\s*)([^=]+?)(\s*=\s*)(.*)$/);
+                if (m) return `${m[1]}<span class="toml-k">${m[2]}</span>${m[3]}${m[4]}`;
+                return line;
+            }).join('\n');
+        }
+
+        // ===== Compare tab =====
+        function calibSeriesFromPairStats(psd) {
+            const x = [], y = [];
+            if (psd && psd.history) psd.history.forEach(entry => {
+                let cal = 0, tot = 0;
+                Object.values(entry.pairs || {}).forEach(s => { cal += s.calibrated || 0; tot += s.total || 0; });
+                if (tot > 0) { x.push(entry.rollout); y.push(cal / tot); }
+            });
+            return { x, y };
+        }
+        function drawCompareCalibration() {
+            const traces = [];
+            const add = (label, psd, lineColor) => {
+                const full = calibSeriesFromPairStats(psd);
+                if (full.x.length) traces.push({
+                    x: full.x, y: emaSmooth(full.y, 0.3), mode: 'lines', type: 'scatter',
+                    name: label, line: { color: lineColor, width: 2.5 },
+                    hovertemplate: `${label}: %{y:.1%}<extra></extra>`,
+                });
+            };
+            const aPath = document.getElementById('json-select').value;
+            const bPath = document.getElementById('cmp-select').value;
+            add('A', pairStatsData, colorFor(aPath));
+            if (cmpB.rewardData) add('B', cmpB.pairStatsData, colorFor(bPath));
+            const layout = {
+                title: 'Calibration Rate — A vs B',
+                xaxis: { title: 'Total Rollouts', gridcolor: '#eee' },
+                yaxis: { title: 'Calibration %', range: [0, 1], tickformat: '.0%', gridcolor: '#eee' },
+                hovermode: 'closest', plot_bgcolor: 'white', paper_bgcolor: 'white',
+                legend: { x: 0.02, y: 0.98 },
+            };
+            Plotly.newPlot('cmp-calibration-chart', traces, layout, { responsive: true });
+        }
+
+        function parseTomlFlat(txt) {
+            const m = {};
+            (txt || '').split('\n').forEach(line => {
+                if (line.trim().startsWith('#')) return;
+                const mm = line.match(/^\s*([A-Za-z0-9_.]+)\s*=\s*(.+?)\s*$/);
+                if (mm) m[mm[1]] = mm[2];
+            });
+            return m;
+        }
+        // Run-specific keys that are always different — never worth diffing.
+        const CONFIG_DIFF_IGNORE = new Set(['name', 'output_dir', 'tracker_output_dir', 'experiment_name']);
+
+        // Keys that differ between two flat TOML texts.
+        function diffKeySet(aTxt, bTxt) {
+            const A = parseTomlFlat(aTxt), B = parseTomlFlat(bTxt);
+            return new Set([...new Set([...Object.keys(A), ...Object.keys(B)])]
+                .filter(k => A[k] !== B[k] && !CONFIG_DIFF_IGNORE.has(k)));
+        }
+        // Rows for differing keys ('' if none); `exclude` skips keys (e.g. env keys
+        // already shown, so orchestrator.toml doesn't repeat them).
+        function diffRows(aTxt, bTxt, exclude) {
+            exclude = exclude || new Set();
+            const A = parseTomlFlat(aTxt), B = parseTomlFlat(bTxt);
+            const keys = [...new Set([...Object.keys(A), ...Object.keys(B)])].sort();
+            return keys.filter(k => A[k] !== B[k] && !exclude.has(k) && !CONFIG_DIFF_IGNORE.has(k)).map(k =>
+                `<tr><td><b>${escapeHtml(k)}</b></td><td>${escapeHtml(A[k] ?? '—')}</td><td>${escapeHtml(B[k] ?? '—')}</td></tr>`
+            ).join('');
+        }
+        async function fetchText(path) {
+            try { const r = await fetch(path + '?t=' + Date.now()); return r.ok ? await r.text() : ''; }
+            catch (e) { return ''; }
+        }
+        // ---- Per-run color: optional color.txt in the run dir (e.g. the wandb
+        // hex), else a deterministic hash of the run name. ----
+        const runColorCache = {};   // path -> css color
+        function _runNameOf(path) { return (path || '').split('/').slice(-2, -1)[0] || path || ''; }
+        function hashColor(name) {
+            let h = 0;
+            for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+            return `hsl(${h % 360}, 62%, 45%)`;
+        }
+        function colorFor(path) {
+            return runColorCache[path] || hashColor(_runNameOf(path));
+        }
+        async function ensureRunColor(path) {
+            if (path in runColorCache) return runColorCache[path];
+            const dir = path.substring(0, path.lastIndexOf('/') + 1);
+            const raw = (await fetchText(dir + 'color.txt')).trim();
+            const m = raw.match(/^#?[0-9a-fA-F]{6}$|^#?[0-9a-fA-F]{3}$/);
+            const color = m ? (raw[0] === '#' ? raw : '#' + raw) : hashColor(_runNameOf(path));
+            runColorCache[path] = color;
+            return color;
+        }
+        // Tint each option's text by its run color (immediate hash/cache, then
+        // upgrade to color.txt). Native <option> color works in Chrome/Firefox.
+        function colorizeSelectOptions(sel) {
+            if (!sel) return;
+            sel.querySelectorAll('option').forEach(opt => {
+                if (!opt.value) return;
+                opt.style.color = colorFor(opt.value);
+                ensureRunColor(opt.value).then(c => { opt.style.color = c; });
+            });
+        }
+
+        // ---- Custom run picker (shows a color swatch per run; native <select>
+        // can't render swatches reliably). The hidden <select> stays the value store. ----
+        function buildRunPicker() {
+            const panel = document.getElementById('run-picker-panel');
+            if (!panel) return;
+            const files = window._allFiles || [];
+            const cur = document.getElementById('json-select').value;
+            if (!files.length) { panel.innerHTML = '<div class="cs-empty">No runs found.</div>'; return; }
+            panel.innerHTML = files.map(f => {
+                const nm = f.experiment || f.name;
+                const sel = f.path === cur ? ' selected' : '';
+                return `<div class="cs-item${sel}" data-path="${escapeHtml(f.path)}" onclick="pickRun(this.dataset.path)">`
+                    + `<span class="run-swatch" style="background:${colorFor(f.path)}"></span>${escapeHtml(nm)}</div>`;
+            }).join('');
+            panel.querySelectorAll('.cs-item').forEach(item => {
+                ensureRunColor(item.dataset.path).then(c => {
+                    const sw = item.querySelector('.run-swatch'); if (sw) sw.style.background = c;
+                });
+            });
+        }
+        function toggleRunPicker(e) {
+            if (e) e.stopPropagation();
+            const panel = document.getElementById('run-picker-panel');
+            const show = panel.style.display === 'none';
+            if (show) buildRunPicker();
+            panel.style.display = show ? 'block' : 'none';
+        }
+        function closeRunPicker() {
+            const panel = document.getElementById('run-picker-panel');
+            if (panel) panel.style.display = 'none';
+        }
+        function pickRun(path) {
+            const sel = document.getElementById('json-select');
+            if (![...sel.options].some(o => o.value === path)) {
+                const o = document.createElement('option');
+                o.value = path; o.textContent = _runNameOf(path);
+                sel.appendChild(o);
+            }
+            sel.value = path;
+            closeRunPicker();
+            selectFile();
+        }
+        function updateRunPickerTrigger(path) {
+            const label = document.getElementById('rp-label');
+            const sw = document.getElementById('rp-swatch');
+            if (!label) return;
+            label.textContent = _runNameOf(path);
+            sw.style.display = 'inline-block';
+            ensureRunColor(path).then(c => { sw.style.background = c; });
+        }
+        document.addEventListener('click', (e) => {
+            const picker = document.getElementById('run-picker');
+            if (picker && !picker.contains(e.target)) closeRunPicker();
+        });
+
+        // Optional per-run notes: notes.md (preferred) or notes.txt in the run dir.
+        async function fetchNotes(dir) {
+            for (const fn of ['notes.md', 'notes.txt']) {
+                const t = await fetchText(dir + fn);
+                if (t && t.trim()) return t;
+            }
+            return '';
+        }
+        // Escape, then turn [text](url) markdown links and bare URLs into
+        // clickable links (new tab). encodeURI handles spaces in paths.
+        function linkifyNotes(text) {
+            let s = escapeHtml(text);
+            s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g,
+                (m, t, u) => `<a href="${encodeURI(u.trim())}" target="_blank" rel="noopener">${t}</a>`);
+            s = s.replace(/(?<![">])(https?:\/\/[^\s<)]+)/g,
+                m => `<a href="${m}" target="_blank" rel="noopener">${m}</a>`);
+            return s;
+        }
+        async function loadNotesInto(dir, elId) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            const txt = await fetchNotes(dir);
+            if (txt && txt.trim()) {
+                el.innerHTML = `<span class="rn-label">Notes</span><div class="rn-body">${linkifyNotes(txt.trim())}</div>`;
+                el.style.display = 'block';
+            } else {
+                el.innerHTML = '';
+                el.style.display = 'none';
+            }
+        }
+        function loadNotes(path) {
+            loadNotesInto(path.substring(0, path.lastIndexOf('/') + 1), 'run-notes');
+        }
+        // The env taskset TOML at the run root: env_config.toml, falling back to
+        // the pre-release name env_config_v1.toml for older runs. Label is
+        // normalized to env_config.toml so A/B compares line up across the rename.
+        async function envConfigFile(dir) {
+            for (const name of ['env_config.toml', 'env_config_v1.toml']) {
+                try {
+                    const r = await fetch(dir + name + '?t=' + Date.now(), { method: 'HEAD' });
+                    if (r.ok) return { label: 'env_config.toml', url: dir + name };
+                } catch (e) { /* try next name */ }
+            }
+            return { label: 'env_config.toml', url: dir + 'env_config.toml' };
+        }
+        // All config files for a run: env_config.toml + configs/*.toml -> [{label, url}].
+        async function runConfigFiles(dir) {
+            const files = [await envConfigFile(dir)];
+            const cfgDir = dir + 'configs/';
+            for (const f of await listTomls(cfgDir)) files.push({ label: 'configs/' + f, url: cfgDir + f });
+            return files;
+        }
+        async function refreshConfigDiff() {
+            const el = document.getElementById('cmp-config-diff');
+            const aPath = document.getElementById('json-select').value;
+            const bPath = document.getElementById('cmp-select').value;
+            if (!aPath || !bPath) { el.innerHTML = ''; return; }
+            const dir = p => p.substring(0, p.lastIndexOf('/') + 1);
+            const [aFiles, bFiles] = await Promise.all([runConfigFiles(dir(aPath)), runConfigFiles(dir(bPath))]);
+            const aMap = Object.fromEntries(aFiles.map(f => [f.label, f.url]));
+            const bMap = Object.fromEntries(bFiles.map(f => [f.label, f.url]));
+            const labels = [...new Set([...Object.keys(aMap), ...Object.keys(bMap)])].sort();
+
+            // Fetch every file's A/B text up front.
+            const texts = {};
+            await Promise.all(labels.map(async label => {
+                const [aTxt, bTxt] = await Promise.all([
+                    aMap[label] ? fetchText(aMap[label]) : '',
+                    bMap[label] ? fetchText(bMap[label]) : '',
+                ]);
+                texts[label] = { aTxt, bTxt };
+            }));
+
+            // Keys differing in env_config.toml are canonical — don't repeat them
+            // in orchestrator.toml (prime-rl embeds the env args there too).
+            const envKeys = texts['env_config.toml']
+                ? diffKeySet(texts['env_config.toml'].aTxt, texts['env_config.toml'].bTxt)
+                : new Set();
+
+            // Colored run names for the column headers.
+            const [aColor, bColor] = await Promise.all([ensureRunColor(aPath), ensureRunColor(bPath)]);
+            const header = `<tr><th>key</th>`
+                + `<th style="color:${aColor}">${escapeHtml(_runNameOf(aPath))}</th>`
+                + `<th style="color:${bColor}">${escapeHtml(_runNameOf(bPath))}</th></tr>`;
+
+            const sections = [];
+            for (const label of labels) {
+                const { aTxt, bTxt } = texts[label];
+                const exclude = label.includes('orchestrator') ? envKeys : new Set();
+                const rows = diffRows(aTxt, bTxt, exclude);
+                if (rows) sections.push(
+                    `<div class="config-section"><h3>${escapeHtml(label)}</h3>`
+                    + `<table class="diff-table">${header}${rows}</table></div>`
+                );
+            }
+            el.innerHTML = sections.length
+                ? sections.join('')
+                : '<div class="instructions">All config files (env_config.toml + configs/*.toml) are identical between A and B.</div>';
+        }
+
+        // Run A side of the compare tab (the currently-loaded run).
+        async function drawCompareRunA() {
+            if (!rewardData) return;
+            const aPath = document.getElementById('json-select').value;
+            document.getElementById('cmp-a-name').textContent = (aPath.split('/').slice(-2, -1)[0]) || '';
+            const c = await ensureRunColor(aPath);
+            document.getElementById('cmp-a-swatch').style.background = c;
+            drawChart(rewardData, 'reward-chart-a', r => { cmpA.rollout = r; cmpA.idx = 0; renderRollout(VIEWS.cmpA); }, c);
+            loadNotesInto(aPath.substring(0, aPath.lastIndexOf('/') + 1), 'cmp-notes-a');
+            drawCompareCalibration();
+        }
+
+        async function loadCompareRun() {
+            const path = document.getElementById('cmp-select').value;
+            const nameEl = document.getElementById('cmp-b-name');
+            if (!path) { nameEl.textContent = '— pick a run —'; return; }
+            nameEl.textContent = 'loading…';
+            const dir = path.substring(0, path.lastIndexOf('/') + 1);
+            try {
+                const rfiles = await listFiles(dir, 'reward_data_');
+                const rdatas = await Promise.all(rfiles.map(async f => {
+                    const r = await fetch(dir + f + '?t=' + Date.now()); return r.ok ? r.json() : null;
+                }));
+                cmpB.rewardData = mergeRewardData(rdatas.filter(Boolean));
+                cmpB.metadata = cmpB.rewardData.metadata;
+                cmpB.rollout = null; cmpB.idx = 0;
+
+                const pfiles = await listFiles(dir, 'pair_stats_');
+                const pdatas = await Promise.all(pfiles.map(async f => {
+                    const r = await fetch(dir + f + '?t=' + Date.now()); return r.ok ? r.json() : null;
+                }));
+                cmpB.pairStatsData = pfiles.length ? mergePairStats(pdatas.filter(Boolean)) : null;
+
+                nameEl.textContent = path.split('/').slice(-2, -1)[0] || '';
+                const c = await ensureRunColor(path);
+                document.getElementById('cmp-b-swatch').style.background = c;
+                drawChart(cmpB.rewardData, 'reward-chart-b', r => { cmpB.rollout = r; cmpB.idx = 0; renderRollout(VIEWS.cmpB); }, c);
+                document.getElementById('rollout-b').innerHTML =
+                    '<div class="no-selection"><div class="no-selection-icon">📊</div><div>Click a point above</div></div>';
+                drawCompareCalibration();
+                refreshConfigDiff();
+                loadNotesInto(dir, 'cmp-notes-b');
+            } catch (e) {
+                console.warn('Could not load compare run:', e);
+                nameEl.textContent = 'failed to load';
+            }
+        }
+
+        function populateCmpSelect() {
+            const sel = document.getElementById('cmp-select');
+            if (!sel) return;
+            const cur = sel.value;
+            sel.innerHTML = '<option value="">-- pick a run --</option>';
+
+            const addOpt = (group, value, text) => {
+                const o = document.createElement('option');
+                o.value = value; o.textContent = text;
+                group.appendChild(o);
+            };
+
+            // Top 3 recently viewed, skipping run A (the current run, which is
+            // itself the most-recently-viewed entry).
+            const aPath = document.getElementById('json-select').value;
+            const recent = recentViewed.filter(r => r.path !== aPath).slice(0, 3);
+            if (recent.length) {
+                const og = document.createElement('optgroup');
+                og.label = 'recently viewed';
+                recent.forEach(r => addOpt(og, r.path, r.name));
+                sel.appendChild(og);
+            }
+
+            // All runs.
+            if (window._allFiles && window._allFiles.length) {
+                const og = document.createElement('optgroup');
+                og.label = 'all runs';
+                window._allFiles.forEach(f => addOpt(og, f.path, f.experiment || f.name));
+                sel.appendChild(og);
+            }
+
+            if (cur) sel.value = cur;
+            colorizeSelectOptions(sel);
+        }
+
+        // ---- Reward formula (header on the Rewards tab) from env_config.toml ----
+        function _tomlNum(txt, key) {
+            const m = txt.match(new RegExp('^\\s*' + key + '\\s*=\\s*(-?[0-9.]+)', 'm'));
+            return m ? parseFloat(m[1]) : null;
+        }
+
+        function rewardFormulaHtml(txt) {
+            const fmt = v => (v >= 0 ? '+' : '') + v;
+            const te = _tomlNum(txt, 'too_easy_reward');
+            const th = _tomlNum(txt, 'too_hard_penalty');
+            const fp = _tomlNum(txt, 'format_penalty');
+            const da = _tomlNum(txt, 'diversity_bonus_alpha');
+            const tk = _tomlNum(txt, 'diversity_top_k');
+
+            // Stash coefficients so the reward chart's per-component legend can label them.
+            window._rewardCoeffs = {
+                ...(fp !== null ? { format: fmt(fp) } : {}),
+                ...(da !== null ? { diversity: 'α=' + da } : {}),
+            };
+
+            const outcome = ['<b>+1.0</b> calibrated'];
+            if (te !== null) outcome.push(`<b>${fmt(te)}</b> too&#8209;easy`);
+            if (th !== null) outcome.push(`<b>${fmt(th)}</b> too&#8209;hard`);
+
+            const shaping = [];
+            if (fp) shaping.push(`<b>${fmt(fp)}</b> &times; #malformed turns`);
+            if (da) shaping.push(`<b>+${da}</b> &times; diversity novelty${tk ? ` (top&#8209;${tk})` : ''}, calibrated only`);
+
+            let html = `<span class="rf-label">Reward function (this run)</span><br>`;
+            html += `<b>outcome</b> = ${outcome.join(' &nbsp;|&nbsp; ')}`;
+            if (shaping.length) html += `<br><b>+ shaping</b> = ${shaping.join(' &nbsp;·&nbsp; ')}`;
+            return html;
+        }
+
+        async function loadRewardFormula(overridePath = null) {
+            const fp = overridePath || document.getElementById('json-select').value;
+            const el = document.getElementById('reward-formula');
+            if (!el) return;
+            if (!fp) { el.style.display = 'none'; return; }
+            const dir = fp.substring(0, fp.lastIndexOf('/') + 1);
+            try {
+                let r = await fetch(dir + 'env_config.toml?t=' + Date.now());
+                if (!r.ok) r = await fetch(dir + 'env_config_v1.toml?t=' + Date.now());
+                if (!r.ok) { el.style.display = 'none'; return; }
+                el.innerHTML = rewardFormulaHtml(await r.text());   // also sets window._rewardCoeffs
+                el.style.display = 'block';
+                // Coeffs are now known — redraw so the per-component legend labels them.
+                if (typeof rewardData !== 'undefined' && rewardData && document.getElementById('reward-chart')) {
+                    drawChart(rewardData, 'reward-chart', null, colorFor(fp));
+                }
+            } catch (e) {
+                el.style.display = 'none';
+            }
+        }
+
+        async function loadConfigs(overridePath = null) {
+            const filePath = overridePath || document.getElementById('json-select').value;
+            const container = document.getElementById('configs-display');
+            if (!filePath) { container.innerHTML = ''; return; }
+
+            const dir = filePath.substring(0, filePath.lastIndexOf('/') + 1);  // the run dir
+            // env_config.toml lives at the run root; the rest under configs/
+            const targets = [await envConfigFile(dir)];
+            const cfgDir = dir + 'configs/';
+            for (const f of await listTomls(cfgDir)) {
+                targets.push({ label: 'configs/' + f, url: cfgDir + f });
+            }
+
+            const sections = [];
+            for (const t of targets) {
+                try {
+                    const r = await fetch(t.url + '?t=' + Date.now());
+                    if (!r.ok) continue;
+                    const text = await r.text();
+                    sections.push(
+                        `<div class="config-section"><h3>${escapeHtml(t.label)}</h3>` +
+                        `<pre class="config-pre">${highlightToml(text)}</pre></div>`
+                    );
+                } catch (e) { /* skip missing/unreadable */ }
+            }
+            container.innerHTML = sections.length
+                ? sections.join('')
+                : '<div class="no-data"><p>No configuration files found for this run.</p></div>';
+        }
+
+        function emaSmooth(values, alpha) {
+            const smoothed = [];
+            let ema = values[0];
+            for (let i = 0; i < values.length; i++) {
+                ema = alpha * values[i] + (1 - alpha) * ema;
+                smoothed.push(ema);
+            }
+            return smoothed;
+        }
+
+        function mergePairStatsHistory(history, bucketSize) {
+            const merged = [];
+            for (let i = 0; i < history.length; i += bucketSize) {
+                const bucket = history.slice(i, i + bucketSize);
+                const pairs = {};
+                bucket.forEach(entry => {
+                    for (const [pair, stats] of Object.entries(entry.pairs || {})) {
+                        if (!pairs[pair]) pairs[pair] = {total: 0, calibrated: 0, too_hard: 0, too_easy: 0};
+                        pairs[pair].total += stats.total;
+                        pairs[pair].calibrated += stats.calibrated;
+                        pairs[pair].too_hard += stats.too_hard || 0;
+                        pairs[pair].too_easy += stats.too_easy || 0;
+                    }
+                });
+                const models = {};
+                bucket.forEach(entry => {
+                    for (const [model, stats] of Object.entries(entry.models || {})) {
+                        if (!models[model]) models[model] = {total: 0, correct: 0, didnt_finish: 0};
+                        models[model].total += stats.total;
+                        models[model].correct += stats.correct;
+                        models[model].didnt_finish += stats.didnt_finish || 0;
+                    }
+                });
+                merged.push({
+                    rollout: bucket[bucket.length - 1].rollout,
+                    pairs: pairs,
+                    models: models,
+                });
+            }
+            return merged;
+        }
+
+        function drawPairStatsChart() {
+            if (!pairStatsData || !pairStatsData.history || pairStatsData.history.length === 0) return;
+
+            const bucketSize = 4; // merge 4 intervals (4x128 = 512 rollouts per point)
+            const history = mergePairStatsHistory(pairStatsData.history, bucketSize);
+            const alpha = 0.3; // EMA smoothing factor
+
+            // Collect all pair names
+            const allPairs = new Set();
+            history.forEach(entry => {
+                Object.keys(entry.pairs || {}).forEach(p => allPairs.add(p));
+            });
+
+            const sortedPairs = [...allPairs].sort();
+
+            const colors = [
+                '#2196f3', '#f44336', '#4caf50', '#ff9800', '#9c27b0',
+                '#00bcd4', '#e91e63', '#8bc34a', '#ff5722', '#3f51b5',
+                '#009688', '#ffc107', '#795548', '#607d8b', '#cddc39',
+                '#673ab7', '#03a9f4', '#ffeb3b', '#ff7043', '#26a69a',
+            ];
+
+            // Individual charts per pair
+            const container = document.getElementById('pair-stats-individual');
+            container.innerHTML = '';
+            const grid = document.createElement('div');
+            grid.style.cssText = 'display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 15px; margin-top: 20px;';
+            container.appendChild(grid);
+
+            // Pre-build the data for each pair (cheap), then chunk the actual Plotly draws
+            // across animation frames so the UI doesn't freeze on large pair counts.
+            const pairsToRender = [];
+            sortedPairs.forEach((pair, i) => {
+                const x = [];
+                const yRaw = [];
+                const hoverText = [];
+
+                history.forEach(entry => {
+                    const stats = (entry.pairs || {})[pair];
+                    if (stats && stats.total > 0) {
+                        x.push(entry.rollout);
+                        const rate = stats.calibrated / stats.total;
+                        yRaw.push(rate);
+                        hoverText.push(
+                            `Rollout: ${entry.rollout}<br>` +
+                            `Discrimination: ${(rate * 100).toFixed(1)}%<br>` +
+                            `${stats.calibrated}/${stats.total} (${stats.too_easy} easy, ${stats.too_hard} hard)`
+                        );
+                    }
+                });
+                if (x.length === 0) return;
+
+                const color = colors[i % colors.length];
+                const smoothedY = emaSmooth(yRaw, alpha);
+
+                const wrapper = document.createElement('div');
+                wrapper.className = 'chart-container';
+                wrapper.style.minWidth = '0';
+                const chartDiv = document.createElement('div');
+                chartDiv.style.width = '100%';
+                wrapper.appendChild(chartDiv);
+                grid.appendChild(wrapper);
+
+                pairsToRender.push({ pair, chartDiv, x, yRaw, smoothedY, hoverText, color });
+            });
+
+            const drawOne = ({ pair, chartDiv, x, yRaw, smoothedY, hoverText, color }) => {
+                const pairTraces = [
+                    {
+                        x: x, y: yRaw,
+                        mode: 'markers', type: 'scatter',
+                        name: 'Raw',
+                        marker: { size: 5, color: color, opacity: 0.3 },
+                        text: hoverText, hoverinfo: 'text',
+                        showlegend: false,
+                    },
+                    {
+                        x: x, y: smoothedY,
+                        mode: 'lines', type: 'scatter',
+                        name: 'Smoothed',
+                        line: { color: color, width: 2.5 },
+                        hovertemplate: `Rollout: %{x}<br>Smoothed: %{y:.1%}<extra></extra>`,
+                        showlegend: false,
+                    },
+                ];
+                const pairLayout = {
+                    title: { text: pair, font: { size: 12 } },
+                    xaxis: { gridcolor: '#eee', title: '' },
+                    yaxis: { range: [0, 1], gridcolor: '#eee', title: '' },
+                    hovermode: 'closest',
+                    plot_bgcolor: 'white',
+                    paper_bgcolor: 'white',
+                    margin: { t: 30, b: 25, l: 35, r: 8 },
+                    height: 200,
+                    autosize: true,
+                };
+                Plotly.newPlot(chartDiv, pairTraces, pairLayout, { responsive: true, displayModeBar: false });
+            };
+
+            // Render charts in chunks of 3 (one row at a time) across animation frames
+            let idx = 0;
+            const renderChunk = () => {
+                const end = Math.min(idx + 3, pairsToRender.length);
+                for (; idx < end; idx++) drawOne(pairsToRender[idx]);
+                if (idx < pairsToRender.length) {
+                    requestAnimationFrame(renderChunk);
+                } else {
+                    // All drawn — final resize pass to make sure each chart fits its grid cell
+                    requestAnimationFrame(() => {
+                        grid.querySelectorAll('.chart-container > div').forEach(div => {
+                            if (div.data) Plotly.Plots.resize(div);
+                        });
+                    });
+                }
+            };
+            requestAnimationFrame(renderChunk);
+        }
+
+        // Check URL params for auto-load
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('file')) {
+            const targetFile = params.get('file');
+            const targetRollout = params.get('rollout');
+            const targetExample = params.get('example');
+
+            // Load data and file list in parallel, then select the right file
+            Promise.all([
+                loadData(false, targetFile),
+                refreshFileList(),
+            ]).then(() => {
+                // Select the target file in the now-populated dropdown
+                const select = document.getElementById('json-select');
+                select.value = targetFile;
+                // If the file wasn't found in the list (e.g. old path), add it
+                if (!select.value) {
+                    const option = document.createElement('option');
+                    option.value = targetFile;
+                    // Show the experiment (wandb) name — path is runs/<experiment>/reward_data_*.json
+                    option.textContent = targetFile.split('/')[1] || targetFile;
+                    select.appendChild(option);
+                    select.value = targetFile;
+                }
+
+                if (targetRollout) {
+                    currentRollout = parseInt(targetRollout);
+                    currentExampleIndex = targetExample ? parseInt(targetExample) : 0;
+                    displayRollout();
+                }
+            });
+        } else {
+            // Auto-refresh file list on load
+            refreshFileList();
+        }
+
+        // Show persisted "last viewed" history immediately.
+        renderRecent();
+    </script>
+</body>
+</html>

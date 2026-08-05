@@ -1,0 +1,149 @@
+# Solver set: train
+#
+# Launch with: python serve_solvers.py --set train   (or just `serve_solvers.py`)
+# See sets/mini.toml for the full schema documentation.
+#
+# RL-training set: 12 solvers across 5 GPUs + 1 embedder co-located on GPU 4
+# for the diversity bonus. Layout is balanced by model size (~10B params of
+# solver per GPU) with at most 3 vLLM instances per GPU — heavier co-location
+# deadlocked vLLM 0.24's CUDA-graph capture (see serve_solvers.py), which is
+# why the old 3-GPU layout needed --enforce-eager.
+#
+# Ports are PINNED per model (matching model_sets/solvers_train.toml) so that
+# reordering / adding / removing models never shifts an existing model's port.
+# `start_port` is only a fallback for any model without an explicit `port`.
+#
+# Sampling params live in each model's `extras` and are copied verbatim into the
+# generated solvers_train.toml, where the env's ModelClient applies them (temp /
+# top_p as standard fields; top_k / min_p / presence_penalty via vLLM extra_body).
+# Source policy, most-authoritative first:
+#   [gc]   the model's shipped generation_config.json (author default)
+#   [card] the model card's recommended inference settings (when gc has none)
+#   [TODO] no shipped sampling + card value not yet recorded -> falls back to the
+#          vLLM default (temp 1.0) until filled in.
+# Qwen3.5 (qwen3_5-*) is run non-thinking on a reasoning task, so it uses the
+# "instruct / non-thinking, reasoning" card preset (recorded from its model card).
+# The older Qwen3 solvers (qwen3-*) instead use their shipped generation_config.json
+# [gc] — note that is Qwen3's THINKING preset (temp 0.6) even though we serve them
+# non-thinking; drop in Qwen3's non-thinking card values here if you want the
+# mode-matched preset.
+# model_base_path defaults to $ASKE_MODEL_BASE_PATH (or <repo>/models); uncomment to pin.
+# model_base_path = "/path/to/models"
+max_model_len = 6144   # fits the 4096-token final graded answer + up to a ~2048-token question.
+start_port = 19001
+
+# GPU 0: 0.50 total (~9.7B params)
+[[models]]
+name = "qwen3-8b"
+path = "qwen3/Qwen3-8B"
+gpu = 0
+mem = 0.35
+port = 19010
+extras = { enable_thinking = false, temperature = 0.6, top_p = 0.95, top_k = 20 }   # [gc] (thinking preset — see header)
+
+[[models]]
+name = "qwen3-1.7b"
+path = "qwen3/Qwen3-1.7B"
+gpu = 0
+mem = 0.15
+port = 19002
+extras = { enable_thinking = false, temperature = 0.6, top_p = 0.95, top_k = 20 }   # [gc] (thinking preset — see header)
+
+# GPU 1: 0.50 total (~9.5B params)
+[[models]]
+name = "mistral-3-8b"
+path = "mistral/Ministral-3-8B-Instruct-2512"
+gpu = 1
+mem = 0.35
+port = 19011
+serve_args = ["--tokenizer_mode", "mistral", "--config_format", "mistral", "--load_format", "mistral"]
+# [TODO] Ministral-3 ships no sampling in generation_config.json; add card values to `extras` here.
+
+[[models]]
+name = "deepseek-r1-1.5b"
+path = "deepseek/DeepSeek-R1-Distill-Qwen-1.5B"
+gpu = 1
+mem = 0.15
+port = 19003
+extras = { enable_thinking = false, temperature = 0.6, top_p = 0.95 }   # [gc]
+
+# GPU 2: 0.55 total (~10B params)
+[[models]]
+name = "deepseek-r1-7b"
+path = "deepseek/DeepSeek-R1-Distill-Qwen-7B"
+gpu = 2
+mem = 0.35
+port = 19012
+extras = { enable_thinking = false, temperature = 0.6, top_p = 0.95 }   # [gc]
+
+[[models]]
+name = "mistral-3-3b"
+path = "mistral/Ministral-3-3B-Instruct-2512"
+gpu = 2
+mem = 0.20
+port = 19008
+serve_args = ["--tokenizer_mode", "mistral", "--config_format", "mistral", "--load_format", "mistral"]
+# [TODO] Ministral-3 ships no sampling in generation_config.json; add card values to `extras` here.
+
+# GPU 3: 0.65 total (~10B params)
+[[models]]
+name = "gemma-3-4b-it"
+path = "gemma/gemma-3-4b-it"
+gpu = 3
+mem = 0.25
+port = 19006
+extras = { temperature = 1.0, top_p = 0.95, top_k = 64 }   # [gc] (gc ships top_p/top_k; temp is gemma's default 1.0)
+# 2026-07-18: gemma + qwen3-4b (GPU-3 co-tenants) deadlocked under vLLM 0.24
+# CUDA graphs ~2h into the bs512 run. Resolved by pinning the solver venv back
+# to vllm 0.18.0 (this exact fleet's proven-stable version) instead of eager.
+
+[[models]]
+name = "qwen3-4b"
+path = "qwen3/Qwen3-4B"
+gpu = 3
+mem = 0.25
+port = 19007
+extras = { enable_thinking = false, temperature = 0.6, top_p = 0.95, top_k = 20 }   # [gc] (thinking preset — see header)
+
+[[models]]
+name = "qwen3_5-2b"
+path = "qwen3_5/Qwen3_5-2B"
+gpu = 3
+mem = 0.15
+port = 19004
+extras = { enable_thinking = false, temperature = 1.0, top_p = 0.95, top_k = 20, min_p = 0.0, presence_penalty = 1.5 }   # [card] Qwen3.5 instruct/non-thinking, reasoning
+
+# GPU 4: 0.75 total (~10.8B params + embedder)
+[[models]]
+name = "qwen3_5-4b"
+path = "qwen3_5/Qwen3_5-4B"
+gpu = 4
+mem = 0.25
+port = 19005
+extras = { enable_thinking = false, temperature = 1.0, top_p = 0.95, top_k = 20, min_p = 0.0, presence_penalty = 1.5 }   # [card] Qwen3.5 instruct/non-thinking, reasoning
+
+[[models]]
+name = "phi-4-mini"
+path = "phi4/phi-4-mini-instruct"
+gpu = 4
+mem = 0.25
+port = 19009
+# [TODO] phi-4-mini ships no sampling in generation_config.json; add card values to `extras` here.
+
+[[models]]
+name = "llama-3.2-3b"
+path = "llama/Llama-3.2-3B-Instruct"
+gpu = 4
+mem = 0.20
+port = 19001
+extras = { temperature = 0.6, top_p = 0.9 }   # [gc]
+
+# Embedder (small, co-located on GPU 4).
+[[models]]
+name = "bge-small-en"
+path = "embedder/bge-small-en-v1.5"
+gpu = 4
+mem = 0.05
+port = 19013
+embedder = true
+serve_args = ["--max-model-len", "512"]

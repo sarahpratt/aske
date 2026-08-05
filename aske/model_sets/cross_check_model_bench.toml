@@ -1,0 +1,9 @@
+# Cross-check solver for BENCHMARKING / eval: a strong external judge.
+# Gemini 3.1 Pro with DEFAULT generation params (no sampling overrides — the
+# model's own defaults are used). Point the env at this via
+# taskset.task.cross_check_config for eval/benchmark runs.
+name = "cross-check-gemini-3.1-pro"
+type = "gemini"
+model_id = "gemini-3.1-pro"   # verify the exact Gemini API model id for your access
+max_tokens = 10000            # grading-call output budget (a length cap, not a sampling param)
+# No temperature / top_p / top_k / etc. -> the model's default generation params.

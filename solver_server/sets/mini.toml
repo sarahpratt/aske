@@ -1,0 +1,70 @@
+# Solver set: mini
+#
+# Self-contained definition of a solver set. Launch with:
+#   python serve_solvers.py --set mini
+# This launches every [[models]] entry on vLLM and (re)generates
+# aske/model_sets/solvers_mini.toml for the env from the live hostnames + ports.
+#
+# To make your own set: copy this file to sets/<name>.toml, edit the entries,
+# and run `python serve_solvers.py --set <name>`.
+#
+# Top-level keys (all optional; these are the defaults baked into serve_solvers):
+#   model_base_path  — [[models]].path is resolved relative to this (default:
+#                      $ASKE_MODEL_BASE_PATH, falling back to <repo>/models)
+#   max_model_len    — passed as --max-model-len to every server
+#   start_port       — first port; model i gets start_port + i (+ --port-offset)
+# model_base_path defaults to $ASKE_MODEL_BASE_PATH (or <repo>/models); uncomment to pin.
+# model_base_path = "/path/to/models"
+max_model_len = 8192
+start_port = 19001
+
+# Per [[models]] entry:
+#   name        (req) endpoint name, also the env-facing solver name
+#   path        (req) HF model dir relative to model_base_path
+#   gpu         (req) logical GPU id
+#   mem         (req) gpu-memory-utilization fraction
+#   embedder    (opt) true -> written to the env TOML's [embedder] table, not [[models]]
+#   serve_args  (opt) extra vLLM CLI flags at launch
+#   extras      (opt) keys copied verbatim into the generated env [[models]] entry
+#
+# Smoke-test set: 4 solvers + embedder on 2 GPUs (1.7B -> 7B difficulty range)
+# so the calibrated reward signal keeps variance with only C(4,2)=6 pairs.
+
+# GPU 0: ~0.27 total (2 small + embedder)
+[[models]]
+name = "qwen3-1.7b"
+path = "qwen3/Qwen3-1.7B"
+gpu = 0
+mem = 0.10
+extras = { enable_thinking = false }
+
+[[models]]
+name = "llama-3.2-3b"
+path = "llama/Llama-3.2-3B-Instruct"
+gpu = 0
+mem = 0.12
+
+# GPU 1: ~0.47 total
+[[models]]
+name = "qwen3_5-4b"
+path = "qwen3_5/Qwen3_5-4B"
+gpu = 1
+mem = 0.22
+extras = { enable_thinking = false }
+
+[[models]]
+name = "deepseek-r1-7b"
+path = "deepseek/DeepSeek-R1-Distill-Qwen-7B"
+gpu = 1
+mem = 0.25
+extras = { enable_thinking = false }
+
+# Embedder co-located on GPU 0. vLLM auto-detects BGE as a pooling model from
+# its BertModel architecture; cap context at the model's native 512.
+[[models]]
+name = "bge-small-en"
+path = "embedder/bge-small-en-v1.5"
+gpu = 0
+mem = 0.05
+embedder = true
+serve_args = ["--max-model-len", "512"]

@@ -1,0 +1,14 @@
+# vLLM: pinned exactly to 0.18.0 — the version this exact 13-model fleet ran on
+# for weeks with heavy co-location and CUDA graphs, zero deadlocks. The 2c46c3a
+# migration bumped this to 0.24.0 purely to match prime-rl's pin ("lockstep");
+# that version's V1 engine deadlocks under multi-instance-per-GPU co-location
+# (2026-07-18: wedged gemma-3-4b-it + qwen3-4b, poisoned a full overnight run).
+# The solver venv is independent of the training stack — it only speaks HTTP —
+# so there is NO lockstep requirement. Do not bump without a co-location soak.
+# 0.18.0 also has a prebuilt wheel matching this cluster's CUDA (0.20.x doesn't
+# and falls back to a source build needing CUDA_HOME).
+vllm==0.18.0
+# Exact pin = what the proven old-aske venv ran (>= would resolve to 5.x today,
+# an unproven combo with vllm 0.18.0). Newer than vllm's own pin so Qwen 3.5 loads.
+transformers==4.57.6
+requests>=2.32.5

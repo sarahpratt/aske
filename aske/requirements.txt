@@ -1,0 +1,13 @@
+# Python deps for the eval / plotting scripts under aske/evals/ and aske/scripts/.
+# Heavy ML deps (torch, vllm) come from prime-rl's venv (install_prime_rl.sh)
+# and the solver server's venv (solver_server/requirements.txt) — not from here.
+#
+# Setup:
+#   uv venv --python 3.12 && uv pip install -r requirements.txt
+
+verifiers
+wandb
+numpy
+pandas
+matplotlib
+requests

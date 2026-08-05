@@ -1,0 +1,153 @@
+# Solver set: full
+#
+# Launch with: python serve_solvers.py --set full
+# See sets/mini.toml for the full schema documentation.
+#
+# Evaluation set: the 12 train solvers (GPUs 0-2) + 5 stronger local models
+# (GPUs 3-4), plus 3 Gemini API solvers (declared in [[api_models]], NOT served
+# here — they go through the provider API). No embedder in this set.
+# model_base_path defaults to $ASKE_MODEL_BASE_PATH (or <repo>/models); uncomment to pin.
+# model_base_path = "/path/to/models"
+max_model_len = 8192
+start_port = 19001
+
+# GPU 0: 0.69 total
+[[models]]
+name = "llama-3.2-3b"
+path = "llama/Llama-3.2-3B-Instruct"
+gpu = 0
+mem = 0.12
+
+[[models]]
+name = "qwen3-1.7b"
+path = "qwen3/Qwen3-1.7B"
+gpu = 0
+mem = 0.10
+extras = { enable_thinking = false }
+
+[[models]]
+name = "deepseek-r1-1.5b"
+path = "deepseek/DeepSeek-R1-Distill-Qwen-1.5B"
+gpu = 0
+mem = 0.10
+extras = { enable_thinking = false }
+
+[[models]]
+name = "qwen3_5-2b"
+path = "qwen3_5/Qwen3_5-2B"
+gpu = 0
+mem = 0.15
+extras = { enable_thinking = false }
+
+[[models]]
+name = "qwen3_5-4b"
+path = "qwen3_5/Qwen3_5-4B"
+gpu = 0
+mem = 0.22
+extras = { enable_thinking = false }
+
+# GPU 1: 0.84 total
+[[models]]
+name = "gemma-3-4b-it"
+path = "gemma/gemma-3-4b-it"
+gpu = 1
+mem = 0.22
+
+[[models]]
+name = "qwen3-4b"
+path = "qwen3/Qwen3-4B"
+gpu = 1
+mem = 0.22
+extras = { enable_thinking = false }
+
+[[models]]
+name = "mistral-3-3b"
+path = "mistral/Ministral-3-3B-Instruct-2512"
+gpu = 1
+mem = 0.18
+serve_args = ["--tokenizer_mode", "mistral", "--config_format", "mistral", "--load_format", "mistral"]
+
+[[models]]
+name = "phi-4-mini"
+path = "phi4/phi-4-mini-instruct"
+gpu = 1
+mem = 0.22
+
+# GPU 2: 0.80 total
+[[models]]
+name = "qwen3-8b"
+path = "qwen3/Qwen3-8B"
+gpu = 2
+mem = 0.30
+extras = { enable_thinking = false }
+
+[[models]]
+name = "mistral-3-8b"
+path = "mistral/Ministral-3-8B-Instruct-2512"
+gpu = 2
+mem = 0.25
+serve_args = ["--tokenizer_mode", "mistral", "--config_format", "mistral", "--load_format", "mistral"]
+
+[[models]]
+name = "deepseek-r1-7b"
+path = "deepseek/DeepSeek-R1-Distill-Qwen-7B"
+gpu = 2
+mem = 0.25
+extras = { enable_thinking = false }
+
+# GPU 3: 0.88 total (the two big locals)
+[[models]]
+name = "qwen3_5-27b"
+path = "qwen3_5/Qwen3_5-27B"
+gpu = 3
+mem = 0.58
+extras = { enable_thinking = false }
+
+[[models]]
+name = "qwen3-14b"
+path = "qwen3/Qwen3-14B"
+gpu = 3
+mem = 0.30
+extras = { enable_thinking = false }
+
+# GPU 4: 0.72 total (mid-size locals)
+[[models]]
+name = "gpt-oss-20b"
+path = "openai/gpt-oss-20b"
+gpu = 4
+mem = 0.30
+serve_args = ["--reasoning-parser", "openai_gptoss"]
+extras = { reasoning_effort = "low" }
+
+[[models]]
+name = "gemma-3-12b-it"
+path = "gemma/gemma-3-12b-it"
+gpu = 4
+mem = 0.22
+
+[[models]]
+name = "qwen3_5-9b"
+path = "qwen3_5/Qwen3_5-9B"
+gpu = 4
+mem = 0.20
+extras = { enable_thinking = false }
+
+# API-only solvers — not launched here; copied verbatim into the generated
+# solvers_full.toml so the env queries them via the provider API.
+[[api_models]]
+name = "gemini-3-flash"
+type = "gemini"
+model_id = "gemini-3-flash-preview"
+thinking_level = "low"
+
+[[api_models]]
+name = "gemini-2.5-flash"
+type = "gemini"
+model_id = "gemini-2.5-flash"
+thinking_level = "low"
+
+[[api_models]]
+name = "gemini-2.5-flash-lite"
+type = "gemini"
+model_id = "gemini-2.5-flash-lite"
+thinking_level = "low"

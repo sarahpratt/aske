@@ -1,0 +1,636 @@
+{
+  "metadata": {
+    "dataset": "math500",
+    "dataset_name": "MATH500",
+    "model": "Qwen3_5-4B",
+    "checkpoint": null,
+    "timestamp": "20260601_180000",
+    "num_examples": 12,
+    "max_tokens": 4096,
+    "sampling_params": {
+      "temperature": 1.0,
+      "top_p": 1.0,
+      "top_k": 40
+    },
+    "enable_thinking": false,
+    "sampling_label": "t=1.0 p=1.0 k=40 no-think",
+    "n": 8,
+    "avg_k": 8,
+    "grader": "symbolic",
+    "scorings": [
+      "majority_vote@8",
+      "pass_at_k@8",
+      "avg_at_8@8"
+    ]
+  },
+  "scores": {
+    "majority_vote@8": {
+      "accuracy": 0.5,
+      "correct": 6.0,
+      "total": 12,
+      "category_accuracy": {}
+    },
+    "pass_at_k@8": {
+      "accuracy": 0.9166666666666666,
+      "correct": 11.0,
+      "total": 12,
+      "category_accuracy": {}
+    },
+    "avg_at_8@8": {
+      "accuracy": 0.3854166666666667,
+      "correct": 4.625,
+      "total": 12,
+      "category_accuracy": {}
+    }
+  },
+  "results": [
+    {
+      "index": 0,
+      "problem": "[math500] problem 0: compute something.",
+      "ground_truth": "GT",
+      "predicted_answer": "Y",
+      "num_samples": 8,
+      "samples": [
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p0 s0...\n\\boxed{Y}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p0 s1...\n\\boxed{GT}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p0 s2...\n\\boxed{Y}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p0 s3...\n\\boxed{GT}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p0 s4...\n\\boxed{Y}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p0 s5...\n\\boxed{Y}"
+        },
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p0 s6...\n\\boxed{X}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p0 s7...\n\\boxed{Y}"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "problem": "[math500] problem 1: compute something.",
+      "ground_truth": "GT",
+      "predicted_answer": "GT",
+      "num_samples": 8,
+      "samples": [
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p1 s0...\n\\boxed{GT}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p1 s1...\n\\boxed{GT}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p1 s2...\n\\boxed{Z}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p1 s3...\n\\boxed{Z}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p1 s4...\n\\boxed{Y}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p1 s5...\n\\boxed{GT}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p1 s6...\n\\boxed{GT}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p1 s7...\n\\boxed{Y}"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "problem": "[math500] problem 2: compute something.",
+      "ground_truth": "GT",
+      "predicted_answer": "GT",
+      "num_samples": 8,
+      "samples": [
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p2 s0...\n\\boxed{GT}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p2 s1...\n\\boxed{GT}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p2 s2...\n\\boxed{GT}"
+        },
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p2 s3...\n\\boxed{X}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p2 s4...\n\\boxed{Y}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p2 s5...\n\\boxed{GT}"
+        },
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p2 s6...\n\\boxed{X}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p2 s7...\n\\boxed{Z}"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "problem": "[math500] problem 3: compute something.",
+      "ground_truth": "GT",
+      "predicted_answer": "X",
+      "num_samples": 8,
+      "samples": [
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p3 s0...\n\\boxed{X}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p3 s1...\n\\boxed{Y}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p3 s2...\n\\boxed{Z}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p3 s3...\n\\boxed{Z}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p3 s4...\n\\boxed{GT}"
+        },
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p3 s5...\n\\boxed{X}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p3 s6...\n\\boxed{Z}"
+        },
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p3 s7...\n\\boxed{X}"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "problem": "[math500] problem 4: compute something.",
+      "ground_truth": "GT",
+      "predicted_answer": "X",
+      "num_samples": 8,
+      "samples": [
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p4 s0...\n\\boxed{X}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p4 s1...\n\\boxed{GT}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p4 s2...\n\\boxed{Z}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p4 s3...\n\\boxed{GT}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p4 s4...\n\\boxed{GT}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p4 s5...\n\\boxed{GT}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p4 s6...\n\\boxed{Y}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p4 s7...\n\\boxed{GT}"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "problem": "[math500] problem 5: compute something.",
+      "ground_truth": "GT",
+      "predicted_answer": "Z",
+      "num_samples": 8,
+      "samples": [
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p5 s0...\n\\boxed{Z}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p5 s1...\n\\boxed{GT}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p5 s2...\n\\boxed{GT}"
+        },
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p5 s3...\n\\boxed{X}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p5 s4...\n\\boxed{Z}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p5 s5...\n\\boxed{Y}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p5 s6...\n\\boxed{GT}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p5 s7...\n\\boxed{Y}"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "problem": "[math500] problem 6: compute something.",
+      "ground_truth": "GT",
+      "predicted_answer": "GT",
+      "num_samples": 8,
+      "samples": [
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p6 s0...\n\\boxed{GT}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p6 s1...\n\\boxed{GT}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p6 s2...\n\\boxed{GT}"
+        },
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p6 s3...\n\\boxed{X}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p6 s4...\n\\boxed{Z}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p6 s5...\n\\boxed{GT}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p6 s6...\n\\boxed{GT}"
+        },
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p6 s7...\n\\boxed{X}"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "problem": "[math500] problem 7: compute something.",
+      "ground_truth": "GT",
+      "predicted_answer": "X",
+      "num_samples": 8,
+      "samples": [
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p7 s0...\n\\boxed{X}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p7 s1...\n\\boxed{Z}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p7 s2...\n\\boxed{Z}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p7 s3...\n\\boxed{Z}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p7 s4...\n\\boxed{Z}"
+        },
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p7 s5...\n\\boxed{X}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p7 s6...\n\\boxed{Z}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p7 s7...\n\\boxed{Y}"
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "problem": "[math500] problem 8: compute something.",
+      "ground_truth": "GT",
+      "predicted_answer": "Y",
+      "num_samples": 8,
+      "samples": [
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p8 s0...\n\\boxed{Y}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p8 s1...\n\\boxed{GT}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p8 s2...\n\\boxed{Z}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p8 s3...\n\\boxed{Y}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p8 s4...\n\\boxed{GT}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p8 s5...\n\\boxed{Y}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p8 s6...\n\\boxed{Y}"
+        },
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p8 s7...\n\\boxed{X}"
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "problem": "[math500] problem 9: compute something.",
+      "ground_truth": "GT",
+      "predicted_answer": "GT",
+      "num_samples": 8,
+      "samples": [
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p9 s0...\n\\boxed{GT}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p9 s1...\n\\boxed{GT}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p9 s2...\n\\boxed{Y}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p9 s3...\n\\boxed{Y}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p9 s4...\n\\boxed{GT}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p9 s5...\n\\boxed{GT}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p9 s6...\n\\boxed{Z}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p9 s7...\n\\boxed{GT}"
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "problem": "[math500] problem 10: compute something.",
+      "ground_truth": "GT",
+      "predicted_answer": "Z",
+      "num_samples": 8,
+      "samples": [
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p10 s0...\n\\boxed{Z}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p10 s1...\n\\boxed{Z}"
+        },
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p10 s2...\n\\boxed{X}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p10 s3...\n\\boxed{GT}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p10 s4...\n\\boxed{Z}"
+        },
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p10 s5...\n\\boxed{X}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p10 s6...\n\\boxed{GT}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p10 s7...\n\\boxed{GT}"
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "problem": "[math500] problem 11: compute something.",
+      "ground_truth": "GT",
+      "predicted_answer": "X",
+      "num_samples": 8,
+      "samples": [
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p11 s0...\n\\boxed{X}"
+        },
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p11 s1...\n\\boxed{X}"
+        },
+        {
+          "answer": "X",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p11 s2...\n\\boxed{X}"
+        },
+        {
+          "answer": "Y",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p11 s3...\n\\boxed{Y}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p11 s4...\n\\boxed{GT}"
+        },
+        {
+          "answer": "Z",
+          "is_correct": false,
+          "generated_text": "reasoning for math500 p11 s5...\n\\boxed{Z}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p11 s6...\n\\boxed{GT}"
+        },
+        {
+          "answer": "GT",
+          "is_correct": true,
+          "generated_text": "reasoning for math500 p11 s7...\n\\boxed{GT}"
+        }
+      ]
+    }
+  ]
+}
