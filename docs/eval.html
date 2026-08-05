@@ -335,7 +335,7 @@
                     <button class="tab-button active" onclick="switchTab('accuracy')">Pairwise Accuracy</button>
                     <button class="tab-button" onclick="switchTab('difficulty')">Difficulty Breakdown</button>
                     <button class="tab-button" onclick="switchTab('q-missing-final')">No Final Question</button>
-                    <button class="tab-button" onclick="switchTab('keys-disagree')">Answer Keys Disagree</button>
+                    <button class="tab-button" onclick="switchTab('keys-disagree')">Bad Cross-Check</button>
                 </div>
 
                 <div id="tab-accuracy" class="tab-content active">
@@ -519,7 +519,7 @@
                 document.title = `DIAL-RL Evaluation: ${titleName}`;
 
                 // Load consensus gradings (optional; enables the 5-segment bar
-                // and the Answer Keys Disagree tab)
+                // and the Bad Cross-Check tab)
                 try {
                     const g = await fetch(`rebuttal_data/gradings_${modelName}.json`);
                     if (g.ok) {
@@ -657,7 +657,7 @@
             } else if (tabName === 'q-missing-final' && !document.getElementById('heatmap-q-missing-final').hasChildNodes()) {
                 renderRateHeatmap('heatmap-q-missing-final', 'missingFinalPct', 'No Final Question %', 'missing-final');
             } else if (tabName === 'keys-disagree' && !document.getElementById('heatmap-keys-disagree').hasChildNodes()) {
-                renderRateHeatmap('heatmap-keys-disagree', 'keysDisagreePct', 'Answer Keys Disagree %', 'all');
+                renderRateHeatmap('heatmap-keys-disagree', 'keysDisagreePct', 'Bad Cross-Check %', 'all');
             }
         }
 
@@ -744,7 +744,7 @@
                     </div>
                     <div class="difficulty-legend-item">
                         <span class="difficulty-legend-color" style="background:#e1d5f0;"></span>
-                        <span>Answer Keys Disagree (${cc.i})</span>
+                        <span>Bad Cross-Check (${cc.i})</span>
                     </div>
                 `;
             } else {
@@ -1310,7 +1310,7 @@
                             dialExplanation = `<strong>No Final Question.</strong> No final question was parsed from the questioner's response; excluded from grading.`;
                         } else if (code === 'i') {
                             dialOutcome = 'too-hard'; dialRotation = 60;
-                            dialExplanation = `<strong>Answer Keys Disagree.</strong> The 3 Gemini answer keys did not agree on this question's answer; excluded from grading.`;
+                            dialExplanation = `<strong>Bad Cross-Check.</strong> The 3 Gemini answer keys did not agree on this question's answer; excluded from grading.`;
                         }
                     }
                 }

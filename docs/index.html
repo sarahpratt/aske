@@ -65,7 +65,7 @@
                     </div>
                     <div class="legend-item">
                         <span class="legend-color" style="background:#e1d5f0;border:2px solid #9c7bc0;"></span>
-                        <span>Answer Keys Disagree</span>
+                        <span>Bad Cross-Check</span>
                     </div>
                 </div>
                 <div id="difficulty-chart"></div>
@@ -493,7 +493,7 @@
             const disagreeTrace = {
                 y: visible.map(m => m.display_name),
                 x: visible.map(m => m.disagree_pct),
-                name: 'Answer Keys Disagree',
+                name: 'Bad Cross-Check',
                 type: 'bar',
                 orientation: 'h',
                 marker: { color: '#e1d5f0', line: { color: '#9c7bc0', width: 2 } },
@@ -501,7 +501,7 @@
                 textposition: 'inside',
                 insidetextanchor: 'middle',
                 textfont: { color: '#6a4a94', size: 11 },
-                hovertemplate: '<b>%{y}</b><br>Answer Keys Disagree: %{x:.1f}%<extra></extra>'
+                hovertemplate: '<b>%{y}</b><br>Bad Cross-Check: %{x:.1f}%<extra></extra>'
             };
 
             const difficultyLayout = {

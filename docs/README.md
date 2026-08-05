@@ -14,9 +14,9 @@ answer-key robustness analyses from the rebuttal.
 
 - `index.html` — model comparison. Difficulty distribution uses the
   3-Gemini-consensus + LLM-equivalence-check grading with five components:
-  Too Easy / Calibrated / Too Hard / No Final Question / Answer Keys Disagree.
+  Too Easy / Calibrated / Too Hard / No Final Question / Bad Cross-Check.
 - `eval.html?model=<run>` — per-model detail: pairwise heatmaps (accuracy,
-  difficulty, No Final Question, Answer Keys Disagree) and the conversation
+  difficulty, No Final Question, Bad Cross-Check) and the conversation
   explorer (click any heatmap cell).
 - `rebuttal.html` — outcome distributions under 4 gradings, 3-Gemini-key
   agreement table, per-rollout grading browser, and the rebuttal figures.
