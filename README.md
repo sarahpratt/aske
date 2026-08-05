@@ -139,7 +139,7 @@ source secrets.sh
 ```
 
 `train.sh` reads the solver TOML, generates a per-run env config, layers it on
-the base RL config (`job_files/train_files/cispo_warm60_lr1_nofilt_offpol4.toml`
+the base RL config (`job_files/train_files/cispo_warm20_lr05_bs512_nofilt_offpol4.toml`
 by default, override with `RL_TOML=...`), and launches `rl`. Key knobs (env
 vars; anything trailing on the command line passes through to `rl`):
 
@@ -148,7 +148,7 @@ vars; anything trailing on the command line passes through to `rl`):
 | `QUESTIONER_MODEL_PATH` | unset | path/HF id of the base model; overrides the TOML's model + tokenizer and syncs the self-check `model_id` |
 | `SOLVER_SET` | `train` | `mini` for smoke tests |
 | `CROSS_CHECK` | `train` | `train` = self-check against the live policy; `bench` = Gemini (needs `GEMINI_API_KEY`) |
-| `LR` | `1e-6` | |
+| `LR` | `5e-7` | |
 | `TOO_EASY_REWARD` / `TOO_HARD_PENALTY` | `0.2` / `-0.2` | outcome shaping |
 | `FORMAT_PENALTY` | `-0.1` | per malformed turn |
 | `REQUIRE_MATH_QUESTION` / `USE_LLM_EQUIV_CHECK` | `true` / `true` | grading guards |

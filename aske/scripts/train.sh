@@ -31,8 +31,8 @@ QUESTIONER_MODEL_PATH=${QUESTIONER_MODEL_PATH:-}
 SOLVER_SET=${SOLVER_SET:-train}                 # -> model_sets/solvers_<SOLVER_SET>.toml
 CROSS_CHECK=${CROSS_CHECK:-train}               # train (self-check) | bench (Gemini) -> cross_check_model_<CROSS_CHECK>.toml
 
-# Reward shaping (matches cispo_warm60_lr1_nofilt_offpol4)
-LR=${LR:-1e-6}
+# Reward shaping (matches cispo_warm20_lr05_bs512_nofilt_offpol4)
+LR=${LR:-5e-7}
 TOO_HARD_PENALTY=${TOO_HARD_PENALTY:--0.2}
 TOO_EASY_REWARD=${TOO_EASY_REWARD:-0.2}
 FORMAT_PENALTY=${FORMAT_PENALTY:--0.1}
@@ -72,7 +72,7 @@ PRIME_RL_DIR="$ASKE_ROOT/prime-rl"
 
 SOLVERS_TOML="$PROJECT_ROOT/model_sets/solvers_${SOLVER_SET}.toml"
 CROSS_CHECK_TOML="$PROJECT_ROOT/model_sets/cross_check_model_${CROSS_CHECK}.toml"
-RL_TOML="${RL_TOML:-$PROJECT_ROOT/job_files/train_files/cispo_warm60_lr1_nofilt_offpol4.toml}"
+RL_TOML="${RL_TOML:-$PROJECT_ROOT/job_files/train_files/cispo_warm20_lr05_bs512_nofilt_offpol4.toml}"
 
 [ -f "$SOLVERS_TOML" ]     || { echo "ERROR: $SOLVERS_TOML not found (serve_solvers --set $SOLVER_SET first)"; exit 1; }
 [ -f "$CROSS_CHECK_TOML" ] || { echo "ERROR: $CROSS_CHECK_TOML not found"; exit 1; }
