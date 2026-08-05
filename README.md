@@ -186,7 +186,7 @@ analyses — lives in [docs/](docs/) and is served with GitHub Pages:
 
 The site itself only carries the summaries and figures; the full conversations
 for all five questioner runs (~1.4GB) are fetched on demand from the
-[`sarahpratt/aske-viewer-data`](https://huggingface.co/datasets/sarahpratt/aske-viewer-data)
+[`mhpratt/aske-viewer-data`](https://huggingface.co/datasets/mhpratt/aske-viewer-data)
 HuggingFace dataset. To browse offline, put the `conversations/` dirs back under
 `docs/eval_results_clean/<run>/` and run `docs/serve.sh`.
 
