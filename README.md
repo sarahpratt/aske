@@ -119,7 +119,9 @@ hostnames + ports — that's the file the env reads. The committed
 Health-check a running fleet with `python solver_server/check_solvers.py --set train`.
 If the solvers live on a different cluster than the trainer, forward their
 ports over SSH (e.g. `ssh -N -L 19001:<node>:19001 ... <user>@<login-host>` for
-ports 19001–19013) and use `SOLVER_SET=train_tunnel`.
+ports 19001–19013) and point the env at a copy of the generated solvers TOML
+with every `base_url` hostname swapped to `localhost` (e.g. save it as
+`solvers_train_tunnel.toml` and set `SOLVER_SET=train_tunnel`).
 
 ## Training
 
@@ -144,7 +146,7 @@ vars; anything trailing on the command line passes through to `rl`):
 | | Default | Notes |
 |---|---|---|
 | `QUESTIONER_MODEL_PATH` | unset | path/HF id of the base model; overrides the TOML's model + tokenizer and syncs the self-check `model_id` |
-| `SOLVER_SET` | `train` | `mini` for smoke tests, `train_tunnel` via ssh tunnel |
+| `SOLVER_SET` | `train` | `mini` for smoke tests |
 | `CROSS_CHECK` | `train` | `train` = self-check against the live policy; `bench` = Gemini (needs `GEMINI_API_KEY`) |
 | `LR` | `1e-6` | |
 | `TOO_EASY_REWARD` / `TOO_HARD_PENALTY` | `0.2` / `-0.2` | outcome shaping |

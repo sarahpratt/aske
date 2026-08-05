@@ -46,3 +46,5 @@ aske/dashboard/training_offline.zip
 /launchers/
 aske/scripts/setup_caches.sh
 aske/scripts/plot_calibration_current.py
+aske/model_sets/solvers_mini.toml
+aske/model_sets/solvers_train_tunnel.toml
