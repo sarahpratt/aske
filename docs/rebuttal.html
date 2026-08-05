@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ask-E Answer-Key Robustness</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+<style>
+    .nav-bar { margin-bottom: 16px; display: flex; gap: 14px; flex-wrap: wrap; }
+    .nav-bar a { color: #1565c0; text-decoration: none; font-size: 14px; }
+    .nav-bar a:hover { text-decoration: underline; }
+    .section { background: #fff; border-radius: 8px; padding: 18px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .section h2 { margin: 0 0 6px 0; font-size: 17px; color: #333; }
+    .section .sub { color: #666; font-size: 13px; margin: 0 0 12px 0; }
+    select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+    table.agg { border-collapse: collapse; font-size: 13px; width: 100%; }
+    table.agg th, table.agg td { padding: 6px 10px; border-bottom: 1px solid #eee; text-align: right; }
+    table.agg th:first-child, table.agg td:first-child { text-align: left; }
+    table.roll { border-collapse: collapse; font-size: 12.5px; width: 100%; }
+    table.roll th, table.roll td { padding: 5px 8px; border-bottom: 1px solid #f0f0f0; text-align: center; vertical-align: top; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .b-e { background: #ffe0b2; color: #a06000; }
+    .b-c { background: #c8e6c9; color: #2e7d32; }
+    .b-h { background: #ffcdd2; color: #b71c1c; }
+    .b-n { background: #e0e0e0; color: #555; }
+    .b-i { background: #e1d5f0; color: #6a4a94; }
+    .keycell { font-family: 'Monaco','Menlo',monospace; font-size: 11px; text-align: left;
+        max-width: 180px; overflow-wrap: break-word; }
+    .keydiff { background: #fff3f3; }
+    .plots-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .plots-grid img { width: 100%; border: 1px solid #eee; border-radius: 6px; }
+    .plots-grid .wide { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Answer-Key Robustness (Rebuttal)</h1>
+        <p>Original grading vs LLM equivalence check, Claude Opus 5 key, and 3-Gemini consensus</p>
+    </div>
+    <div class="nav-bar">
+        <a href="index.html">&larr; Main dashboard</a>
+    </div>
+
+    <div class="section">
+        <h2>Outcome distributions under four gradings</h2>
+        <p class="sub">Per questioner: the original answer key (Gemini 3.1 Pro), original + LLM equivalence
+        check (parser false-negatives promoted), the Claude Opus 5 key + its own LLM check, and the consensus
+        of 3 Gemini keys (original + 2 independent reruns, each with its LLM check; a rollout whose keys
+        disagree is "Key Inconsistent").</p>
+        <div id="grading-bars"></div>
+    </div>
+
+    <div class="section">
+        <h2>Answer-key agreement (answer level, all rollouts)</h2>
+        <p class="sub">Do the 3 Gemini keys (original + 2 independent reruns) give the same final answer?
+        "symbolic" = math-verify equivalence; "+ LLM" = after LLM adjudication of symbolic disagreements
+        (Gemini 3.1 Pro judge, temp 0). No-question rollouts count as agreeing.</p>
+        <div id="agreement-table"></div>
+    </div>
+
+    <div class="section">
+        <h2>Per-rollout browser</h2>
+        <p class="sub">Outcome under each grading plus each of the 3 Gemini keys' extracted answers.
+        Rows where the keys don't all match are tinted.</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+            <label>Questioner: <select id="run-select"></select></label>
+            <label>Boundary pair: <select id="pair-select"></select></label>
+            <label><input type="checkbox" id="only-diff"> only rollouts where gradings differ</label>
+            <label><input type="checkbox" id="only-keydiff"> only rollouts where the keys disagree</label>
+        </div>
+        <div id="rollout-table"></div>
+    </div>
+
+    <div class="section">
+        <h2>Figures</h2>
+        <div class="plots-grid">
+            <img class="wide" src="plots/benchmark_calibrated_bars_answer_keys.png" alt="calibrated bars, 4 gradings">
+            <img class="wide" src="plots/benchmark_pairwise_consensus.png" alt="pairwise outcomes, consensus grading">
+            <img src="plots/benchmark_pairwise_direction.png" alt="one-sidedness of calibrated wins">
+            <img src="plots/benchmark_pairwise_weaker_wins.png" alt="weaker-model wins">
+            <img src="plots/benchmark_pairwise_win_grid.png" alt="win splits by calibrated count">
+            <img src="plots/answer_key_agreement.png" alt="pairwise key agreement">
+            <img src="plots/gemini_vs_opus_scatter.png" alt="scores under gemini vs opus keys">
+        </div>
+    </div>
+</div>
+
+<script>
+const GRADING_LABELS = {
+    original: "Original key",
+    equiv: "Original + LLM check",
+    claude_equiv: "Opus 5 key + LLM check",
+    consensus_equiv: "Consensus of 3 + LLM check",
+};
+const CAT = {
+    e: { label: "Too Easy",        fill: "#ffe0b2", edge: "#ffb74d" },
+    c: { label: "Calibrated",      fill: "#c8e6c9", edge: "#81c784" },
+    h: { label: "Too Hard",        fill: "#ffcdd2", edge: "#e57373" },
+    n: { label: "No Question",     fill: "#e0e0e0", edge: "#9e9e9e" },
+    i: { label: "Key Inconsistent",fill: "#e1d5f0", edge: "#9c7bc0" },
+};
+const KEY_NAMES = ["Gemini (orig)", "Gemini rerun 1", "Gemini rerun 2"];
+
+let SUMMARY = null;
+let gradingsCache = {};   // run -> per-rollout data
+
+function esc(t) {
+    const d = document.createElement('div');
+    d.textContent = t == null ? '' : String(t);
+    return d.innerHTML;
+}
+
+async function init() {
+    SUMMARY = await (await fetch('rebuttal_data/gradings_summary.json')).json();
+    renderGradingBars();
+    renderAgreementTable();
+    const runSel = document.getElementById('run-select');
+    SUMMARY.runs.forEach((r, i) => {
+        const opt = document.createElement('option');
+        opt.value = r.run; opt.textContent = r.label;
+        runSel.appendChild(opt);
+    });
+    runSel.onchange = onRunChange;
+    document.getElementById('only-diff').onchange = renderRollouts;
+    document.getElementById('only-keydiff').onchange = renderRollouts;
+    await onRunChange();
+}
+
+function renderGradingBars() {
+    const runs = SUMMARY.runs;
+    const gradings = Object.keys(GRADING_LABELS);
+    // One row per (run, grading): y labels "run · grading"
+    const ys = [], byCat = {};
+    Object.keys(CAT).forEach(k => byCat[k] = []);
+    runs.forEach(r => {
+        gradings.forEach(g => {
+            ys.push(`${r.label} — ${GRADING_LABELS[g]}`);
+            const counts = r.gradings[g];
+            const tot = Object.values(counts).reduce((a, b) => a + b, 0);
+            Object.keys(CAT).forEach(k => byCat[k].push(100 * (counts[k] || 0) / tot));
+        });
+    });
+    const traces = Object.entries(CAT).map(([k, c]) => ({
+        y: ys, x: byCat[k], name: c.label, type: 'bar', orientation: 'h',
+        marker: { color: c.fill, line: { color: c.edge, width: 1.5 } },
+        text: byCat[k].map(v => v >= 4 ? v.toFixed(1) + '%' : ''),
+        textposition: 'inside', insidetextanchor: 'middle',
+        hovertemplate: '<b>%{y}</b><br>' + c.label + ': %{x:.2f}%<extra></extra>',
+    }));
+    Plotly.newPlot('grading-bars', traces, {
+        barmode: 'stack', height: Math.max(360, ys.length * 26 + 120),
+        xaxis: { range: [0, 100], ticksuffix: '%', gridcolor: '#eee' },
+        yaxis: { automargin: true, autorange: 'reversed', tickfont: { size: 11 } },
+        legend: { orientation: 'h', y: 1.06 },
+        margin: { t: 10, b: 40, l: 10, r: 20 },
+        plot_bgcolor: '#fffef8', paper_bgcolor: '#fffef8',
+    }, { responsive: true });
+}
+
+function renderAgreementTable() {
+    const ka = SUMMARY.key_agreement || [];
+    if (!ka.length) {
+        document.getElementById('agreement-table').innerHTML = '<p class="sub">No key-agreement pass found.</p>';
+        return;
+    }
+    const GEMINI_COMPS = ["orig-run1", "orig-run2", "run1-run2"];
+    const comps = Object.keys(ka[0].comparisons).filter(c => GEMINI_COMPS.includes(c));
+    let html = '<table class="agg"><tr><th>Questioner</th>';
+    comps.forEach(c => html += `<th>${esc(c)}<br><span style="font-weight:400;color:#888">symbolic&nbsp;/&nbsp;+&nbsp;LLM</span></th>`);
+    html += '</tr>';
+    ka.forEach(s => {
+        html += `<tr><td>${esc(s.run)}</td>`;
+        comps.forEach(c => {
+            const v = s.comparisons[c];
+            const m = v.methods || {};
+            const symb = (m.symbolic_agree || 0) + (m.no_question_agree || 0);
+            html += `<td>${(100 * symb / v.total).toFixed(1)}% / <b>${(100 * v.agree_rate).toFixed(1)}%</b></td>`;
+        });
+        html += '</tr>';
+    });
+    html += '</table>';
+    document.getElementById('agreement-table').innerHTML = html;
+}
+
+async function onRunChange() {
+    const run = document.getElementById('run-select').value || SUMMARY.runs[0].run;
+    if (!gradingsCache[run]) {
+        gradingsCache[run] = await (await fetch(`rebuttal_data/gradings_${run}.json`)).json();
+    }
+    const pairSel = document.getElementById('pair-select');
+    pairSel.innerHTML = '';
+    Object.keys(gradingsCache[run].pairs).sort().forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p; opt.textContent = p.replace('|', '  vs  ');
+        pairSel.appendChild(opt);
+    });
+    pairSel.onchange = renderRollouts;
+    renderRollouts();
+}
+
+function badge(code) {
+    const c = CAT[code] || CAT.h;
+    return `<span class="badge b-${code}">${c.label}</span>`;
+}
+
+function renderRollouts() {
+    const run = document.getElementById('run-select').value || SUMMARY.runs[0].run;
+    const pair = document.getElementById('pair-select').value;
+    const onlyDiff = document.getElementById('only-diff').checked;
+    const onlyKeyDiff = document.getElementById('only-keydiff').checked;
+    const rollouts = (gradingsCache[run].pairs[pair] || []);
+    let html = `<table class="roll"><tr><th>#</th>
+        <th>Original</th><th>+ LLM check</th><th>Opus + LLM</th><th>Consensus</th>`;
+    KEY_NAMES.forEach(k => html += `<th>${k}</th>`);
+    html += '</tr>';
+    rollouts.forEach((r, i) => {
+        const outcomes = [r.o, r.q, r.c, r.n];
+        const differ = new Set(outcomes).size > 1;
+        const keys = (r.k || [null, null, null, null]).slice(0, 3);
+        const keySet = new Set(keys.filter(x => x != null));
+        const keysDiffer = keySet.size > 1;
+        if (onlyDiff && !differ) return;
+        if (onlyKeyDiff && !keysDiffer) return;
+        html += `<tr${keysDiffer ? ' class="keydiff"' : ''}><td>${i}</td>`;
+        outcomes.forEach(o => html += `<td>${badge(o)}</td>`);
+        keys.forEach(k => html += `<td class="keycell">${k == null ? '<i>—</i>' : esc(k)}</td>`);
+        html += '</tr>';
+    });
+    html += '</table>';
+    document.getElementById('rollout-table').innerHTML = html;
+}
+
+init();
+</script>
+</body>
+</html>

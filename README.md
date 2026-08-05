@@ -176,6 +176,20 @@ parser-marked-wrong answers with an LLM judge;
 `probe_math_questions.py` / `classify_math_questions.py` are question-quality
 inspection utilities.
 
+## Benchmark viewer (hosted)
+
+A static viewer for the ASKE benchmark results — model comparison, per-model
+pairwise heatmaps, a full conversation explorer, and the answer-key robustness
+analyses — lives in [docs/](docs/) and is served with GitHub Pages:
+
+**https://sarahpratt.github.io/aske/**
+
+The site itself only carries the summaries and figures; the full conversations
+for all five questioner runs (~1.4GB) are fetched on demand from the
+[`sarahpratt/aske-viewer-data`](https://huggingface.co/datasets/sarahpratt/aske-viewer-data)
+HuggingFace dataset. To browse offline, put the `conversations/` dirs back under
+`docs/eval_results_clean/<run>/` and run `docs/serve.sh`.
+
 ## Dashboards
 
 Both dashboards are static HTML served with `python -m http.server`, reading

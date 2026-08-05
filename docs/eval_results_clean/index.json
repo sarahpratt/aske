@@ -1,0 +1,9 @@
+{
+  "models": [
+    "qwen3_5-4b_t5",
+    "gemini-3.1-flash-lite-low_t5",
+    "gemini-3.1-pro-low_t5",
+    "qwen3_5-27b_t5",
+    "deepseek-v4-pro_t5"
+  ]
+}
