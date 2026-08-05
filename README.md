@@ -170,6 +170,30 @@ Outputs per run: wandb metrics (project `aske`), `reward_data_*.json` +
 `pair_stats_*.json` for the dashboard, weight broadcasts for eval, and the
 resolved per-run configs (`env_config.toml`, `cross_check_model.toml`).
 
+## Benchmark
+
+`aske/scripts/benchmark.sh` runs a questioner against **every** boundary-solver
+pair and grades each final question with the **3-Gemini cross-check consensus +
+LLM equivalence check** (panel in `aske/model_sets/cross_check_bench_panel.toml`;
+needs `GEMINI_API_KEY`). Majority outcome wins; no majority → Bad Cross-Check.
+
+```bash
+# solvers up first: python solver_server/serve_solvers.py --set full
+# local questioner: vllm serve <model_or_ckpt> --port 18000
+./aske/scripts/benchmark.sh --model-type vllm --base-url http://localhost:18000/v1 \
+    --model-id <served-id> --model-name my-model --rollouts 10
+# API questioner:
+./aske/scripts/benchmark.sh --model-type gemini --model-id gemini-3-flash-preview \
+    --model-name gemini-3-flash
+```
+
+Results land in `aske/evals/bench_results/` (summaries, full conversations,
+consensus gradings) and the local benchmark dashboard is linked automatically:
+
+```bash
+(cd aske/dashboard/benchmark && python3 -m http.server 9002)   # /index.html
+```
+
 ## Downstream evals
 
 ```bash

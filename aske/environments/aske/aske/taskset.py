@@ -54,6 +54,11 @@ class AskeTaskConfig(vf.TaskConfig):
     diversity_bonus_alpha: float = 0.0
     diversity_buffer_size: int = 5000
     diversity_top_k: int = 5
+    # Benchmark hook: copy the grading artifacts (outcome, per-solver answers,
+    # extracted answers, equiv flags, env_turns) onto trace.info so a standalone
+    # runner can read them off the returned Trace. Off during training — the
+    # artifacts include full solver texts and would bloat traces.jsonl.
+    record_grading_info: bool = False
     # Tracking (JSON snapshots for the HTML viewer; wandb goes via native metrics)
     enable_tracking: bool = True
     tracker_output_dir: str | None = None
@@ -203,6 +208,16 @@ class AskeTask(vf.Task[AskeData, AskeState, AskeTaskConfig]):
         # How often the LLM equiv check flips a parsing-incorrect answer to correct.
         if info.get("a_equiv_check") is not None or info.get("b_equiv_check") is not None:
             trace.record_metric("equiv_check_promoted", 1.0 if info.get("equiv_check_promoted") else 0.0)
+
+        if c.record_grading_info:
+            trace.info.update({
+                "grading": info,
+                "boundary_a_model": a_name,
+                "boundary_b_model": b_name,
+                "final_question": final_question,
+                "env_turns": list(trace.state.env_turns),
+                "format_reward": fmt,
+            })
 
         # JSON snapshots for the HTML viewer (process-global tracker, wandb-free).
         if c.enable_tracking:

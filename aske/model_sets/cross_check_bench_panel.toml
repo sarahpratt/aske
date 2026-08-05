@@ -1,0 +1,34 @@
+# Benchmark cross-check panel: the "3-Gemini-consensus" grading.
+#
+# Member 1 is the in-rollout cross-check (run_bench.py writes it to a flat
+# per-run TOML consumed as taskset.task.cross_check_config); members 2-3
+# re-grade each rollout's final question post-hoc. Consensus = majority of
+# the three outcomes; no majority -> "Bad Cross-Check" (excluded from
+# accuracy). Each member also powers the LLM equivalence check for answers
+# the parser marked incorrect.
+#
+# Needs GEMINI_API_KEY. Swap entries to change the panel.
+
+[[cross_checks]]
+name = "gemini-key-1"
+type = "gemini"
+model_id = "gemini-3.1-pro-preview"
+thinking_level = "low"
+max_tokens = 10000
+temperature = 0.0
+
+[[cross_checks]]
+name = "gemini-key-2"
+type = "gemini"
+model_id = "gemini-3.1-pro-preview"
+thinking_level = "low"
+max_tokens = 10000
+temperature = 0.0
+
+[[cross_checks]]
+name = "gemini-key-3"
+type = "gemini"
+model_id = "gemini-3.1-pro-preview"
+thinking_level = "low"
+max_tokens = 10000
+temperature = 0.0

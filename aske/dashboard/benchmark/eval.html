@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASKE Benchmark — model detail</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* Tab styles */
+        .tab-container {
+            display: flex;
+            gap: 0;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .tab-button {
+            padding: 12px 24px;
+            border: none;
+            background: #f5f5f5;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: #666;
+            border-radius: 8px 8px 0 0;
+            margin-right: 4px;
+            transition: all 0.2s;
+        }
+        .tab-button:hover {
+            background: #e0e0e0;
+        }
+        .tab-button.active {
+            background: white;
+            color: #1976d2;
+            border-bottom: 2px solid #1976d2;
+            margin-bottom: -2px;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        /* Issues bar */
+        .issues-bar {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+        .issues-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .issues-bar-container {
+            height: 24px;
+            background: #e8f5e9;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+        .issues-bar-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #ef9a9a 0%, #e57373 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .issues-bar-label {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            color: #2e7d32;
+            font-weight: 500;
+        }
+        /* Issues alert box */
+        .issues-alert {
+            background: #fff3e0;
+            border: 1px solid #ffb74d;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 15px;
+        }
+        .issues-alert-title {
+            font-weight: 600;
+            color: #e65100;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .issues-alert-list {
+            margin: 0;
+            padding-left: 20px;
+            color: #bf360c;
+            font-size: 13px;
+        }
+        .issues-alert-list li {
+            margin-bottom: 4px;
+        }
+        /* Triple heatmap container */
+        .triple-heatmap {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .mini-heatmap {
+            flex: 1;
+            min-width: 280px;
+            max-width: 400px;
+        }
+        .mini-heatmap-title {
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        /* Ranking table styles */
+        .ranking-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+        .ranking-table th, .ranking-table td {
+            padding: 10px 14px;
+            text-align: center;
+            border: 1px solid #e0e0e0;
+        }
+        .ranking-table th {
+            background: #f5f5f5;
+            font-weight: 600;
+            color: #333;
+        }
+        .ranking-table td.pair-cell {
+            text-align: left;
+            font-weight: 500;
+        }
+        .ranking-table .acc-cell {
+            font-weight: 600;
+        }
+        .ranking-summary {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .ranking-summary-card {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 16px 24px;
+            text-align: center;
+            min-width: 140px;
+        }
+        .ranking-summary-card .probe-name {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 6px;
+        }
+        .ranking-summary-card .probe-acc {
+            font-size: 28px;
+            font-weight: 700;
+            color: #333;
+        }
+        .ranking-summary-card .probe-detail {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+        }
+        /* Question explorer in ranking tab */
+        .ranking-questions {
+            margin-top: 30px;
+            border-top: 2px solid #e0e0e0;
+            padding-top: 20px;
+        }
+        .ranking-questions-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        .ranking-question-card {
+            background: #fafafa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+        .ranking-question-card .q-header {
+            font-weight: 600;
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        .ranking-question-card .q-text {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 10px;
+            font-size: 13px;
+            margin-bottom: 10px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .ranking-probe-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 10px;
+        }
+        .ranking-probe-answer {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 10px;
+            font-size: 12px;
+        }
+        .ranking-probe-answer .probe-model-name {
+            font-weight: 600;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+        .ranking-probe-answer .probe-extracted {
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 6px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        .ranking-probe-answer .probe-extracted.correct {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .ranking-probe-answer .probe-extracted.incorrect {
+            background: #ffebee;
+            color: #c62828;
+        }
+        .ranking-probe-answer .probe-full {
+            max-height: 150px;
+            overflow-y: auto;
+            font-size: 11px;
+            color: #555;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin-top: 6px;
+            border-top: 1px solid #eee;
+            padding-top: 6px;
+        }
+        .ground-truth-section {
+            background: #f3f0ff;
+            border: 1px solid #d1c4e9;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        .ground-truth-section .gt-label {
+            font-weight: 600;
+            font-size: 12px;
+            color: #5e35b1;
+            margin-bottom: 4px;
+        }
+        .ground-truth-section .gt-extracted {
+            font-weight: 700;
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 6px;
+        }
+        .ground-truth-section .gt-full {
+            max-height: 150px;
+            overflow-y: auto;
+            font-size: 11px;
+            color: #555;
+            white-space: pre-wrap;
+            word-break: break-word;
+            border-top: 1px solid #d1c4e9;
+            padding-top: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Navigation -->
+        <nav class="nav-bar">
+            <a href="#" class="back-link" onclick="event.preventDefault(); const p = new URLSearchParams(window.location.search); const h = p.get('hidden'); window.location.href = 'index.html' + (h ? '?hidden=' + encodeURIComponent(h) : '');">&#8592; Back to Model Comparison</a>
+        </nav>
+
+        <!-- Loading state -->
+        <div id="loading" class="loading">
+            <div class="loading-spinner"></div>
+            <p>Loading evaluation data...</p>
+        </div>
+
+        <!-- Error state -->
+        <div id="error" class="error" style="display: none;">
+            <div class="error-icon">&#9888;</div>
+            <p id="error-message">Failed to load evaluation data.</p>
+        </div>
+
+        <!-- Main content (hidden until loaded) -->
+        <div id="main-content" style="display: none;">
+            <!-- Header with model name and overall accuracy -->
+            <div class="header">
+                <div class="model-name" id="model-name"></div>
+                <div class="accuracy-display">
+                    <span class="accuracy-value" id="accuracy-value"></span>
+                    <span class="accuracy-label">Overall Accuracy</span>
+                </div>
+                <div class="stats-row" id="stats-row"></div>
+                <!-- Difficulty Calibration Stats -->
+                <div class="difficulty-stats">
+                    <div class="difficulty-title">Question Difficulty Distribution</div>
+                    <div class="difficulty-bar" id="difficulty-bar"></div>
+                    <div class="difficulty-legend" id="difficulty-legend"></div>
+                </div>
+
+            </div>
+
+            <!-- Tabbed heatmap section -->
+            <div class="heatmap-section">
+                <div class="tab-container">
+                    <button class="tab-button active" onclick="switchTab('accuracy')">Pairwise Accuracy</button>
+                    <button class="tab-button" onclick="switchTab('difficulty')">Difficulty Breakdown</button>
+                    <button class="tab-button" onclick="switchTab('q-missing-final')">No Final Question</button>
+                    <button class="tab-button" onclick="switchTab('keys-disagree')">Bad Cross-Check</button>
+                </div>
+
+                <div id="tab-accuracy" class="tab-content active">
+                    <div class="heatmap-container">
+                        <div id="heatmap-accuracy"></div>
+                    </div>
+                </div>
+
+                <div id="tab-difficulty" class="tab-content">
+                    <div class="triple-heatmap">
+                        <div class="mini-heatmap">
+                            <div class="mini-heatmap-title">Too Easy %</div>
+                            <div id="heatmap-too-easy"></div>
+                        </div>
+                        <div class="mini-heatmap">
+                            <div class="mini-heatmap-title">Calibrated %</div>
+                            <div id="heatmap-calibrated"></div>
+                        </div>
+                        <div class="mini-heatmap">
+                            <div class="mini-heatmap-title">Too Hard %</div>
+                            <div id="heatmap-too-hard"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-q-missing-final" class="tab-content">
+                    <div class="heatmap-container">
+                        <div id="heatmap-q-missing-final"></div>
+                    </div>
+                </div>
+
+                <div id="tab-keys-disagree" class="tab-content">
+                    <div class="heatmap-container">
+                        <div id="heatmap-keys-disagree"></div>
+                    </div>
+                </div>
+
+
+            </div>
+
+            <!-- Conversation explorer -->
+            <div class="explorer-section">
+                <div class="section-title">Conversation Explorer</div>
+
+                <div class="explorer-controls">
+                    <div class="control-group">
+                        <label class="control-label">Boundary Model A</label>
+                        <select id="model-a-select"></select>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">Boundary Model B</label>
+                        <select id="model-b-select"></select>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">Filter</label>
+                        <select id="filter-select">
+                            <option value="all">All Conversations</option>
+                            <option value="issues">With Issues Only</option>
+                            <option value="missing-final">No Final Question Only</option>
+                            <option value="early-stopped">Early Stopped Only</option>
+                        </select>
+                    </div>
+                    <div class="pair-accuracy">
+                        <span>Pair Accuracy: </span>
+                        <span class="pair-accuracy-value" id="pair-accuracy">--</span>
+                        <span id="pair-stats"></span>
+                    </div>
+                </div>
+
+                <div class="conv-nav">
+                    <div class="conv-nav-buttons">
+                        <button id="prev-btn" onclick="prevConversation()">&#8592; Previous</button>
+                        <button id="next-btn" onclick="nextConversation()">Next &#8594;</button>
+                    </div>
+                    <div class="conv-counter">
+                        Conversation <span id="conv-current">1</span> of <span id="conv-total">0</span>
+                    </div>
+                </div>
+
+                <div id="conversation-display">
+                    <div class="no-selection">
+                        <div class="no-selection-icon">&#128172;</div>
+                        <p>Select a model pair to view conversations</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get model name from URL parameter
+        const urlParams = new URLSearchParams(window.location.search);
+        const modelName = urlParams.get('model');
+
+        // Local benchmark runs: conversations live alongside the summaries in
+        // the linked results folder (written by aske/evals/run_bench.py).
+        const CONV_BASE_URLS = [''];
+
+        // Store loaded data
+        let evalData = null;
+        let usingSplitData = false;
+        let currentConvIndex = 0;
+        let currentConversations = [];
+        let allConversationsForPair = [];
+        let currentModelA = '';
+        let currentModelB = '';
+        let currentFilter = 'all';
+        let currentTab = 'accuracy';
+        let loadedConversations = {}; // Cache for lazy-loaded conversations
+
+        // Precomputed pairwise stats
+        let pairwiseStats = {};
+
+        // Consensus (3 Gemini keys + LLM equiv check) gradings, from rebuttal_data/
+        let gradingsData = null;
+        let consensusCounts = null;
+        function applyGradings() {
+            consensusCounts = { e: 0, c: 0, h: 0, n: 0, i: 0 };
+            for (const [pair, rolls] of Object.entries(gradingsData.pairs)) {
+                let e = 0, c = 0, h = 0, nq = 0, dis = 0;
+                rolls.forEach(r => {
+                    consensusCounts[r.n] = (consensusCounts[r.n] || 0) + 1;
+                    if (r.n === 'e') e++;
+                    else if (r.n === 'c') c++;
+                    else if (r.n === 'h') h++;
+                    else if (r.n === 'n') nq++;
+                    else if (r.n === 'i') dis++;
+                });
+                const s = pairwiseStats[pair];
+                if (s) {
+                    // Override the pair's outcome stats with the consensus grading
+                    const total = rolls.length || 1;
+                    s.tooEasy = e; s.calibrated = c; s.tooHard = h;
+                    s.tooEasyPct = e / total;
+                    s.calibratedPct = c / total;
+                    s.tooHardPct = h / total;
+                    s.noQuestionPct = nq / total;
+                    s.keysDisagreePct = dis / total;
+                }
+            }
+        }
+
+        // Load data and initialize
+        async function init() {
+            if (!modelName) {
+                showError('No model specified. Use ?model=model-name in the URL.');
+                return;
+            }
+
+            try {
+                // Try split summary first (fast), fall back to full JSON
+                let response = await fetch(`eval_results_clean/${modelName}/summary.json`);
+                if (response.ok) {
+                    evalData = await response.json();
+                    usingSplitData = true;
+                    // Use precomputed pairwise stats from split
+                    if (evalData.pairwise_stats) {
+                        pairwiseStats = evalData.pairwise_stats;
+                    }
+                } else {
+                    response = await fetch(`eval_results_clean/eval_${modelName}.json`);
+                    if (!response.ok) {
+                        throw new Error(`Could not load data for model: ${modelName}`);
+                    }
+                    evalData = await response.json();
+                    usingSplitData = false;
+                    // Precompute pairwise statistics from conversations
+                    computePairwiseStats();
+                }
+
+                let titleName = evalData.metadata.questioner_model;
+                const titleSuffixes = [];
+                if (evalData.metadata.max_turns) titleSuffixes.push(`t=${evalData.metadata.max_turns}`);
+                if (evalData.metadata.run_name) titleSuffixes.push(evalData.metadata.run_name);
+                if (titleSuffixes.length > 0) titleName += ` (${titleSuffixes.join(', ')})`;
+                document.title = `ASKE Benchmark: ${titleName}`;
+
+                // Load consensus gradings (optional; enables the 5-segment bar
+                // and the Bad Cross-Check tab)
+                try {
+                    const g = await fetch(`rebuttal_data/gradings_${modelName}.json`);
+                    if (g.ok) {
+                        gradingsData = await g.json();
+                        applyGradings();
+                    }
+                } catch (e) {}
+
+                renderPage();
+            } catch (e) {
+                showError(e.message);
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'block';
+            document.getElementById('error-message').textContent = message;
+        }
+
+        function computePairwiseStats() {
+            // Compute stats for each pair (only needed for non-split data)
+            if (!evalData.conversations) return;
+            const maxTurns = evalData.metadata.max_turns || 0;
+            for (const [pairKey, convs] of Object.entries(evalData.conversations)) {
+                let tooEasy = 0, calibrated = 0, tooHard = 0, withIssues = 0;
+                let earlyStopCount = 0, totalTurns = 0;
+                let missingProbe = 0, missingFinal = 0;
+                let truncProbe = 0, truncFinal = 0;
+
+                convs.forEach(conv => {
+                    if (conv.outcome === 'too_easy') tooEasy++;
+                    else if (conv.outcome === 'calibrated') calibrated++;
+                    else if (conv.outcome === 'too_hard') tooHard++;
+
+                    // Check for issues in final turn
+                    if (hasIssues(conv)) withIssues++;
+
+                    // Per-turn diagnostics: split missing-question and boundary-truncation
+                    // into probe vs final, OR-aggregated across turns within the rollout.
+                    let mProbe = false, mFinal = false, tProbe = false, tFinal = false;
+                    for (const td of (conv.turn_diagnostics || [])) {
+                        const boundaryTrunc = !td.boundary_a_finished || !td.boundary_b_finished;
+                        if (td.is_final) {
+                            mFinal = mFinal || !!td.no_question_found;
+                            tFinal = tFinal || boundaryTrunc;
+                        } else {
+                            mProbe = mProbe || !!td.no_question_found;
+                            tProbe = tProbe || boundaryTrunc;
+                        }
+                    }
+                    if (mProbe) missingProbe++;
+                    if (mFinal) missingFinal++;
+                    if (tProbe) truncProbe++;
+                    if (tFinal) truncFinal++;
+
+                    // Early stop stats
+                    const turns = (conv.turns || []).length;
+                    totalTurns += turns;
+                    if (maxTurns > 1 && turns < maxTurns) earlyStopCount++;
+                });
+
+                const total = convs.length;
+                pairwiseStats[pairKey] = {
+                    total,
+                    tooEasy,
+                    calibrated,
+                    tooHard,
+                    withIssues,
+                    tooEasyPct: total > 0 ? tooEasy / total : 0,
+                    calibratedPct: total > 0 ? calibrated / total : 0,
+                    tooHardPct: total > 0 ? tooHard / total : 0,
+                    issuesPct: total > 0 ? withIssues / total : 0,
+                    missingProbePct: total > 0 ? missingProbe / total : 0,
+                    missingFinalPct: total > 0 ? missingFinal / total : 0,
+                    truncProbePct: total > 0 ? truncProbe / total : 0,
+                    truncFinalPct: total > 0 ? truncFinal / total : 0,
+                    earlyStopCount,
+                    earlyStopPct: total > 0 ? earlyStopCount / total : 0,
+                    avgTurnsUsed: total > 0 ? Math.round((totalTurns / total) * 100) / 100 : 0,
+                };
+            }
+        }
+
+        function hasIssues(conv) {
+            // Check conversation-level has_issue flag first
+            if (conv.has_issue) return true;
+
+            // Check turn_diagnostics for the final turn
+            const finalDiag = (conv.turn_diagnostics || []).find(t => t.is_final);
+            if (!finalDiag) return false;
+
+            return finalDiag.was_truncated ||
+                   finalDiag.no_question_found ||
+                   finalDiag.boundary_a_finished === false ||
+                   finalDiag.boundary_b_finished === false ||
+                   finalDiag.answer_key_finished === false;
+        }
+
+        function getIssuesList(conv) {
+            // Look in turn_diagnostics for the final turn's issue flags
+            const finalDiag = (conv.turn_diagnostics || []).find(t => t.is_final);
+            const issues = [];
+
+            if (finalDiag) {
+                if (finalDiag.was_truncated) issues.push('Final question was too long and was truncated');
+                if (finalDiag.no_question_found) issues.push('No question could be parsed from the response');
+                if (finalDiag.boundary_a_finished === false) issues.push('Boundary Model A ran out of context while answering');
+                if (finalDiag.boundary_b_finished === false) issues.push('Boundary Model B ran out of context while answering');
+                if (finalDiag.answer_key_finished === false) issues.push('Cross-Check model ran out of context while answering');
+            }
+
+            // If has_issue is true but no specific issues found, show generic message
+            if (conv.has_issue && issues.length === 0) {
+                issues.push('Issue detected during evaluation');
+            }
+
+            return issues;
+        }
+
+        function switchTab(tabName) {
+            currentTab = tabName;
+
+            // Update button states
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`.tab-button[onclick="switchTab('${tabName}')"]`).classList.add('active');
+
+            // Update content visibility
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+
+            // Render the appropriate heatmap if not already rendered
+            if (tabName === 'difficulty' && !document.getElementById('heatmap-too-easy').hasChildNodes()) {
+                renderDifficultyHeatmaps();
+            } else if (tabName === 'q-missing-final' && !document.getElementById('heatmap-q-missing-final').hasChildNodes()) {
+                renderRateHeatmap('heatmap-q-missing-final', 'missingFinalPct', 'No Final Question %', 'missing-final');
+            } else if (tabName === 'keys-disagree' && !document.getElementById('heatmap-keys-disagree').hasChildNodes()) {
+                renderRateHeatmap('heatmap-keys-disagree', 'keysDisagreePct', 'Bad Cross-Check %', 'all');
+            }
+        }
+
+        function renderPage() {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('main-content').style.display = 'block';
+
+            const meta = evalData.metadata;
+            const stats = evalData.overall_stats;
+
+            // Header
+            let displayName = meta.questioner_model;
+            const suffixes = [];
+            if (meta.max_turns) suffixes.push(`t=${meta.max_turns}`);
+            if (meta.run_name) suffixes.push(meta.run_name);
+            if (suffixes.length > 0) displayName += ` (${suffixes.join(', ')})`;
+            document.getElementById('model-name').textContent = displayName;
+            let accPct = stats.accuracy * 100;
+            if (consensusCounts) {
+                const cctot = consensusCounts.e + consensusCounts.c + consensusCounts.h
+                            + consensusCounts.n + consensusCounts.i;
+                accPct = consensusCounts.c / cctot * 100;
+            }
+            document.getElementById('accuracy-value').textContent = accPct.toFixed(1) + '%';
+
+            // Stats row
+            const statsRow = document.getElementById('stats-row');
+            statsRow.innerHTML = `
+                <div class="stat-item">
+                    <span>Cross-Check:</span>
+                    <span class="stat-value">${meta.answer_key_model}</span>
+                </div>
+                <div class="stat-item">
+                    <span>Boundary Models:</span>
+                    <span class="stat-value">${meta.num_boundary_models}</span>
+                </div>
+                <div class="stat-item">
+                    <span>Pairs:</span>
+                    <span class="stat-value">${meta.num_pairs}</span>
+                </div>
+                <div class="stat-item">
+                    <span>Total Rollouts:</span>
+                    <span class="stat-value">${meta.total_rollouts}</span>
+                </div>
+                <div class="stat-item">
+                    <span>Max Turns:</span>
+                    <span class="stat-value">${meta.max_turns}</span>
+                </div>
+            `;
+
+            // Difficulty bar — 3-Gemini-consensus + LLM-check grading when available
+            const cc = consensusCounts;
+            const bar = document.getElementById('difficulty-bar');
+            const legend = document.getElementById('difficulty-legend');
+            if (cc) {
+                const ctot = cc.e + cc.c + cc.h + cc.n + cc.i;
+                const pct = k => (cc[k] / ctot * 100);
+                const seg = (k, cls, style, textStyle) => {
+                    const p = pct(k);
+                    return `<div class="difficulty-segment ${cls}" style="width: ${p.toFixed(2)}%;${style}">${p >= 3 ? p.toFixed(1) + '%' : ''}</div>`;
+                };
+                bar.innerHTML =
+                    seg('e', 'too-easy', '') +
+                    seg('c', 'calibrated', '') +
+                    seg('h', 'too-hard', '') +
+                    seg('n', '', 'background:#e0e0e0;color:#555;') +
+                    seg('i', '', 'background:#e1d5f0;color:#6a4a94;');
+                legend.innerHTML = `
+                    <div class="difficulty-legend-item">
+                        <span class="difficulty-legend-color too-easy"></span>
+                        <span>Too Easy (${cc.e})</span>
+                    </div>
+                    <div class="difficulty-legend-item">
+                        <span class="difficulty-legend-color calibrated"></span>
+                        <span>Calibrated (${cc.c})</span>
+                    </div>
+                    <div class="difficulty-legend-item">
+                        <span class="difficulty-legend-color too-hard"></span>
+                        <span>Too Hard (${cc.h})</span>
+                    </div>
+                    <div class="difficulty-legend-item">
+                        <span class="difficulty-legend-color" style="background:#e0e0e0;"></span>
+                        <span>No Final Question (${cc.n})</span>
+                    </div>
+                    <div class="difficulty-legend-item">
+                        <span class="difficulty-legend-color" style="background:#e1d5f0;"></span>
+                        <span>Bad Cross-Check (${cc.i})</span>
+                    </div>
+                `;
+            } else {
+                const total = stats.too_easy + stats.calibrated + stats.too_hard;
+                const tooEasyPct = (stats.too_easy / total * 100).toFixed(1);
+                const calibratedPct = (stats.calibrated / total * 100).toFixed(1);
+                const tooHardPct = (stats.too_hard / total * 100).toFixed(1);
+                bar.innerHTML = `
+                    <div class="difficulty-segment too-easy" style="width: ${tooEasyPct}%">${tooEasyPct}%</div>
+                    <div class="difficulty-segment calibrated" style="width: ${calibratedPct}%">${calibratedPct}%</div>
+                    <div class="difficulty-segment too-hard" style="width: ${tooHardPct}%">${tooHardPct}%</div>
+                `;
+            }
+
+
+            // Populate model selects
+            populateModelSelects();
+
+            // Render main heatmap
+            renderAccuracyHeatmap();
+
+            // Set up event listeners
+            document.getElementById('model-a-select').addEventListener('change', onPairChange);
+            document.getElementById('model-b-select').addEventListener('change', onPairChange);
+            document.getElementById('filter-select').addEventListener('change', onFilterChange);
+        }
+
+        function populateModelSelects() {
+            const models = evalData.boundary_models;
+            const selectA = document.getElementById('model-a-select');
+            const selectB = document.getElementById('model-b-select');
+
+            models.forEach(model => {
+                selectA.innerHTML += `<option value="${model}">${model}</option>`;
+                selectB.innerHTML += `<option value="${model}">${model}</option>`;
+            });
+
+            // Set default selection if there are at least 2 models
+            if (models.length >= 2) {
+                selectA.value = models[0];
+                selectB.value = models[1];
+                onPairChange();
+            }
+        }
+
+        function renderAccuracyHeatmap() {
+            const models = evalData.boundary_models;
+            const n = models.length;
+
+            // Build z-values for upper triangular heatmap
+            const z = [];
+            const text = [];
+            for (let i = 0; i < n; i++) {
+                const row = [];
+                const textRow = [];
+                for (let j = 0; j < n; j++) {
+                    if (i < j) {
+                        const pairKey = `${models[i]}|${models[j]}`;
+                        // Use the calibrated % (fraction of rollouts where exactly one
+                        // boundary was correct), NOT the avg reward — reward is shaped
+                        // by penalties (length, format, question_not_found) and any
+                        // too_easy_reward, so it doesn't equal "calibrated %".
+                        const stats = pairwiseStats[pairKey];
+                        if (stats && stats.calibratedPct !== undefined) {
+                            row.push(stats.calibratedPct);
+                            textRow.push(`${(stats.calibratedPct * 100).toFixed(0)}%`);
+                        } else {
+                            row.push(null);
+                            textRow.push('');
+                        }
+                    } else {
+                        row.push(null);
+                        textRow.push('');
+                    }
+                }
+                z.push(row);
+                text.push(textRow);
+            }
+
+            const heatmapData = [{
+                z: z,
+                x: models,
+                y: models,
+                type: 'heatmap',
+                colorscale: [
+                    [0, '#ffcdd2'],
+                    [0.5, '#fff9c4'],
+                    [1, '#c8e6c9']
+                ],
+                zmin: 0,
+                zmax: 1,
+                text: text,
+                texttemplate: '%{text}',
+                textfont: { size: 14, color: '#333' },
+                hoverongaps: false,
+                hovertemplate: '%{y} vs %{x}<br>Accuracy: %{text}<extra></extra>',
+                showscale: true,
+                colorbar: {
+                    title: 'Accuracy',
+                    tickformat: '.0%'
+                }
+            }];
+
+            const layout = {
+                width: 1000,
+                height: 800,
+                xaxis: {
+                    tickangle: -45,
+                    tickfont: { size: 11 },
+                    tickmode: 'linear',
+                    tick0: 0,
+                    dtick: 1
+                },
+                yaxis: {
+                    autorange: 'reversed',
+                    tickfont: { size: 11 },
+                    tickmode: 'linear',
+                    tick0: 0,
+                    dtick: 1
+                },
+                margin: { l: 180, r: 100, t: 30, b: 180 }
+            };
+
+            Plotly.newPlot('heatmap-accuracy', heatmapData, layout, { responsive: true });
+
+            // Click handler for heatmap
+            document.getElementById('heatmap-accuracy').on('plotly_click', function(data) {
+                const point = data.points[0];
+                if (point.z !== null) {
+                    document.getElementById('model-a-select').value = point.y;
+                    document.getElementById('model-b-select').value = point.x;
+                    document.getElementById('filter-select').value = 'all';
+                    currentFilter = 'all';
+                    onPairChange();
+                }
+            });
+        }
+
+        function renderDifficultyHeatmaps() {
+            const models = evalData.boundary_models;
+            const n = models.length;
+
+            // Build matrices for each difficulty type
+            const buildMatrix = (statKey) => {
+                const z = [];
+                const text = [];
+                for (let i = 0; i < n; i++) {
+                    const row = [];
+                    const textRow = [];
+                    for (let j = 0; j < n; j++) {
+                        if (i < j) {
+                            const pairKey = `${models[i]}|${models[j]}`;
+                            const stats = pairwiseStats[pairKey];
+                            if (stats) {
+                                const val = stats[statKey];
+                                row.push(val);
+                                textRow.push(`${(val * 100).toFixed(0)}%`);
+                            } else {
+                                row.push(null);
+                                textRow.push('');
+                            }
+                        } else {
+                            row.push(null);
+                            textRow.push('');
+                        }
+                    }
+                    z.push(row);
+                    text.push(textRow);
+                }
+                return { z, text };
+            };
+
+            const miniLayout = {
+                width: 350,
+                height: 350,
+                xaxis: {
+                    tickangle: -45,
+                    tickfont: { size: 9 },
+                    tickmode: 'linear'
+                },
+                yaxis: {
+                    autorange: 'reversed',
+                    tickfont: { size: 9 },
+                    tickmode: 'linear'
+                },
+                margin: { l: 100, r: 20, t: 10, b: 100 }
+            };
+
+            // Click handler for difficulty heatmaps
+            const difficultyClickHandler = function(data) {
+                const point = data.points[0];
+                if (point.z !== null) {
+                    document.getElementById('model-a-select').value = point.y;
+                    document.getElementById('model-b-select').value = point.x;
+                    document.getElementById('filter-select').value = 'all';
+                    currentFilter = 'all';
+                    onPairChange();
+                }
+            };
+
+            // Too Easy heatmap (white to orange)
+            const tooEasyData = buildMatrix('tooEasyPct');
+            Plotly.newPlot('heatmap-too-easy', [{
+                z: tooEasyData.z,
+                x: models,
+                y: models,
+                type: 'heatmap',
+                colorscale: [[0, '#ffffff'], [1, '#ffb74d']],
+                zmin: 0,
+                zmax: 1,
+                hoverongaps: false,
+                showscale: false,
+                hovertemplate: '%{y} vs %{x}<br>Too Easy: %{z:.1%}<extra></extra>'
+            }], miniLayout, { responsive: true });
+            document.getElementById('heatmap-too-easy').on('plotly_click', difficultyClickHandler);
+
+            // Calibrated heatmap (white to green)
+            const calibratedData = buildMatrix('calibratedPct');
+            Plotly.newPlot('heatmap-calibrated', [{
+                z: calibratedData.z,
+                x: models,
+                y: models,
+                type: 'heatmap',
+                colorscale: [[0, '#ffffff'], [1, '#81c784']],
+                zmin: 0,
+                zmax: 1,
+                hoverongaps: false,
+                showscale: false,
+                hovertemplate: '%{y} vs %{x}<br>Calibrated: %{z:.1%}<extra></extra>'
+            }], miniLayout, { responsive: true });
+            document.getElementById('heatmap-calibrated').on('plotly_click', difficultyClickHandler);
+
+            // Too Hard heatmap (white to red)
+            const tooHardData = buildMatrix('tooHardPct');
+            Plotly.newPlot('heatmap-too-hard', [{
+                z: tooHardData.z,
+                x: models,
+                y: models,
+                type: 'heatmap',
+                colorscale: [[0, '#ffffff'], [1, '#e57373']],
+                zmin: 0,
+                zmax: 1,
+                hoverongaps: false,
+                showscale: false,
+                hovertemplate: '%{y} vs %{x}<br>Too Hard: %{z:.1%}<extra></extra>'
+            }], miniLayout, { responsive: true });
+            document.getElementById('heatmap-too-hard').on('plotly_click', difficultyClickHandler);
+        }
+
+        function renderRateHeatmap(containerId, statKey, colorbarTitle, filterValue) {
+            const models = evalData.boundary_models;
+            const n = models.length;
+
+            const z = [];
+            const text = [];
+            for (let i = 0; i < n; i++) {
+                const row = [];
+                const textRow = [];
+                for (let j = 0; j < n; j++) {
+                    if (i < j) {
+                        const pairKey = `${models[i]}|${models[j]}`;
+                        const stats = pairwiseStats[pairKey];
+                        if (stats && stats[statKey] !== undefined) {
+                            row.push(stats[statKey]);
+                            textRow.push(`${(stats[statKey] * 100).toFixed(0)}%`);
+                        } else {
+                            row.push(null);
+                            textRow.push('');
+                        }
+                    } else {
+                        row.push(null);
+                        textRow.push('');
+                    }
+                }
+                z.push(row);
+                text.push(textRow);
+            }
+
+            const heatmapData = [{
+                z: z,
+                x: models,
+                y: models,
+                type: 'heatmap',
+                colorscale: [
+                    [0, '#e8f5e9'],
+                    [0.5, '#fff9c4'],
+                    [1, '#ffcdd2']
+                ],
+                zmin: 0,
+                zmax: 1,
+                text: text,
+                texttemplate: '%{text}',
+                textfont: { size: 14, color: '#333' },
+                hoverongaps: false,
+                hovertemplate: `%{y} vs %{x}<br>${colorbarTitle}: %{text}<extra></extra>`,
+                showscale: true,
+                colorbar: {
+                    title: colorbarTitle,
+                    tickformat: '.0%'
+                }
+            }];
+
+            const layout = {
+                width: 1000,
+                height: 800,
+                xaxis: {
+                    tickangle: -45,
+                    tickfont: { size: 11 },
+                    tickmode: 'linear',
+                    tick0: 0,
+                    dtick: 1
+                },
+                yaxis: {
+                    autorange: 'reversed',
+                    tickfont: { size: 11 },
+                    tickmode: 'linear',
+                    tick0: 0,
+                    dtick: 1
+                },
+                margin: { l: 180, r: 100, t: 30, b: 180 }
+            };
+
+            Plotly.newPlot(containerId, heatmapData, layout, { responsive: true });
+
+            // Click handler - jump to model pair, filter to the heatmap's specific issue type
+            document.getElementById(containerId).on('plotly_click', function(data) {
+                const point = data.points[0];
+                if (point.z !== null) {
+                    document.getElementById('model-a-select').value = point.y;
+                    document.getElementById('model-b-select').value = point.x;
+                    document.getElementById('filter-select').value = filterValue;
+                    currentFilter = filterValue;
+                    onPairChange();
+                }
+            });
+        }
+
+        function onFilterChange() {
+            currentFilter = document.getElementById('filter-select').value;
+            applyFilter();
+        }
+
+        function isEarlyStopped(conv) {
+            const maxTurns = evalData.metadata.max_turns;
+            if (!maxTurns || maxTurns <= 1) return false;
+            const turns = conv.turns || [];
+            return turns.length < maxTurns;
+        }
+
+        // Per-turn issue predicates. Each looks at turn_diagnostics and matches
+        // rollouts where the named issue occurred at least once in the relevant
+        // turn category (probe vs final). Mirrors the aggregator in
+        // split_eval_results.py:_split_turn_issues so heatmap counts and
+        // filtered conversation lists agree.
+        function turnsMatch(conv, predicate) {
+            return (conv.turn_diagnostics || []).some(predicate);
+        }
+        function hasMissingProbe(conv) {
+            return turnsMatch(conv, td => !td.is_final && td.no_question_found);
+        }
+        function hasMissingFinal(conv) {
+            return turnsMatch(conv, td => td.is_final && td.no_question_found);
+        }
+        function hasTruncProbe(conv) {
+            return turnsMatch(conv, td => !td.is_final && (td.boundary_a_finished === false || td.boundary_b_finished === false));
+        }
+        function hasTruncFinal(conv) {
+            return turnsMatch(conv, td => td.is_final && (td.boundary_a_finished === false || td.boundary_b_finished === false));
+        }
+
+        function applyFilter() {
+            if (currentFilter === 'issues') {
+                currentConversations = allConversationsForPair.filter(c => hasIssues(c));
+            } else if (currentFilter === 'early-stopped') {
+                currentConversations = allConversationsForPair.filter(c => isEarlyStopped(c));
+            } else if (currentFilter === 'missing-probe') {
+                currentConversations = allConversationsForPair.filter(hasMissingProbe);
+            } else if (currentFilter === 'missing-final') {
+                currentConversations = allConversationsForPair.filter(hasMissingFinal);
+            } else if (currentFilter === 'trunc-probe') {
+                currentConversations = allConversationsForPair.filter(hasTruncProbe);
+            } else if (currentFilter === 'trunc-final') {
+                currentConversations = allConversationsForPair.filter(hasTruncFinal);
+            } else {
+                currentConversations = allConversationsForPair;
+            }
+            currentConvIndex = 0;
+            document.getElementById('conv-total').textContent = currentConversations.length;
+            displayConversation(currentConvIndex);
+        }
+
+        async function onPairChange() {
+            currentModelA = document.getElementById('model-a-select').value;
+            currentModelB = document.getElementById('model-b-select').value;
+
+            if (currentModelA === currentModelB) {
+                document.getElementById('pair-accuracy').textContent = '--';
+                document.getElementById('pair-stats').textContent = '';
+                document.getElementById('conversation-display').innerHTML = `
+                    <div class="no-selection">
+                        <p>Please select two different models</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const key1 = `${currentModelA}|${currentModelB}`;
+            const key2 = `${currentModelB}|${currentModelA}`;
+
+            // Load conversations (lazy from split, or from full data)
+            if (usingSplitData) {
+                document.getElementById('conversation-display').innerHTML = `
+                    <div class="no-selection"><p>Loading conversations...</p></div>`;
+                allConversationsForPair = await loadConversationsForPair(key1, key2);
+            } else {
+                allConversationsForPair = evalData.conversations[key1] || evalData.conversations[key2] || [];
+            }
+
+            // Apply filter
+            applyFilter();
+
+            // Show calibrated % (fraction of rollouts with exactly one boundary correct).
+            // The eval JSON's pairwise_accuracy is the avg reward — shaped by
+            // penalties/bonuses — so it can be negative or otherwise diverge from the
+            // calibrated rate; for eval we only care about calibration.
+            const pairStats = pairwiseStats[key1] || pairwiseStats[key2];
+            document.getElementById('pair-accuracy').textContent =
+                pairStats && pairStats.calibratedPct !== undefined
+                    ? (pairStats.calibratedPct * 100).toFixed(1) + '%'
+                    : '--';
+
+            // Count outcomes from precomputed stats or from conversations
+            const statsKey = pairwiseStats[key1] ? key1 : key2;
+            const stats = pairwiseStats[statsKey];
+            if (stats) {
+                document.getElementById('pair-stats').textContent =
+                    `(${stats.calibrated} calibrated, ${stats.tooEasy} too easy, ${stats.tooHard} too hard)`;
+            } else {
+                let calibrated = 0, tooEasy = 0, tooHard = 0, withIssues = 0;
+                allConversationsForPair.forEach(c => {
+                    if (c.outcome === 'calibrated') calibrated++;
+                    else if (c.outcome === 'too_easy') tooEasy++;
+                    else if (c.outcome === 'too_hard') tooHard++;
+                    if (hasIssues(c)) withIssues++;
+                });
+                document.getElementById('pair-stats').textContent =
+                    `(${calibrated} calibrated, ${tooEasy} too easy, ${tooHard} too hard)`;
+            }
+        }
+
+        async function loadConversationsForPair(key1, key2) {
+            // Check cache first
+            if (loadedConversations[key1]) return loadedConversations[key1];
+            if (loadedConversations[key2]) return loadedConversations[key2];
+
+            // Try loading from split files
+            const safeKey1 = key1.replace('|', '_vs_');
+            const safeKey2 = key2.replace('|', '_vs_');
+
+            for (const base of CONV_BASE_URLS) {
+                for (const safeKey of [safeKey1, safeKey2]) {
+                    try {
+                        const response = await fetch(`${base}eval_results_clean/${modelName}/conversations/${safeKey}.json`);
+                        if (response.ok) {
+                            const data = await response.json();
+                            const cacheKey = safeKey === safeKey1 ? key1 : key2;
+                            loadedConversations[cacheKey] = data;
+                            return data;
+                        }
+                    } catch (e) {
+                        // continue to next key / next base
+                    }
+                }
+            }
+            return [];
+        }
+
+        function displayConversation(index) {
+            if (currentConversations.length === 0) {
+                document.getElementById('conversation-display').innerHTML = `
+                    <div class="no-selection">
+                        <p>No conversations found${currentFilter === 'issues' ? ' with issues' : ''} for this pair</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const conv = currentConversations[index];
+            if (!conv) return;
+
+            const modelA = currentModelA;
+            const modelB = currentModelB;
+            const reward = conv.reward;
+            const maxTurns = evalData.metadata.max_turns;
+
+            // Check for issues
+            const issues = getIssuesList(conv);
+            let issuesHtml = '';
+            if (issues.length > 0) {
+                issuesHtml = `
+                    <div class="issues-alert">
+                        <div class="issues-alert-title">&#9888; Issues Detected in Final Question</div>
+                        <ul class="issues-alert-list">
+                            ${issues.map(issue => `<li>${issue}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            // Use pre-computed correctness values
+            const extractedA = conv.extracted_a || '';
+            const extractedB = conv.extracted_b || '';
+            const extractedKey = conv.extracted_key || '';
+            const aCorrect = conv.a_correct;
+            const bCorrect = conv.b_correct;
+
+            // Determine dial outcome
+            let dialOutcome, dialRotation, dialExplanation;
+            if (aCorrect && !bCorrect) {
+                dialOutcome = 'calibrated';
+                dialRotation = 0;
+                dialExplanation = `<strong>Success!</strong> The questioner generated a question that differentiates the boundary models. <strong>${modelA}</strong> answered correctly while <strong>${modelB}</strong> got it wrong.`;
+            } else if (!aCorrect && bCorrect) {
+                dialOutcome = 'calibrated';
+                dialRotation = 0;
+                dialExplanation = `<strong>Success!</strong> The questioner generated a question that differentiates the boundary models. <strong>${modelB}</strong> answered correctly while <strong>${modelA}</strong> got it wrong.`;
+            } else if (aCorrect && bCorrect) {
+                dialOutcome = 'too-easy';
+                dialRotation = -60;
+                dialExplanation = `<strong>Too Easy.</strong> Both boundary models answered correctly. The question was not difficult enough to differentiate them.`;
+            } else {
+                dialOutcome = 'too-hard';
+                dialRotation = 60;
+                dialExplanation = `<strong>Too Hard.</strong> Both boundary models answered incorrectly. The question was too difficult for either model.`;
+            }
+
+            // Override with the consensus (3 Gemini keys + LLM check) grading
+            if (gradingsData) {
+                const pk = gradingsData.pairs[`${modelA}|${modelB}`] ? `${modelA}|${modelB}`
+                         : (gradingsData.pairs[`${modelB}|${modelA}`] ? `${modelB}|${modelA}` : null);
+                if (pk) {
+                    const rawIdx = allConversationsForPair.indexOf(conv);
+                    const rec = (gradingsData.pairs[pk] || [])[rawIdx];
+                    if (rec) {
+                        const code = rec.n;
+                        if (code === 'c') {
+                            dialOutcome = 'calibrated'; dialRotation = 0;
+                            if (aCorrect !== bCorrect) {
+                                const winner = aCorrect ? modelA : modelB;
+                                const loser = aCorrect ? modelB : modelA;
+                                dialExplanation = `<strong>Calibrated.</strong> Under the consensus grading, <strong>${winner}</strong> answered correctly while <strong>${loser}</strong> got it wrong.`;
+                            } else {
+                                dialExplanation = `<strong>Calibrated.</strong> Under the consensus grading, exactly one boundary model answered correctly.`;
+                            }
+                        } else if (code === 'e') {
+                            dialOutcome = 'too-easy'; dialRotation = -60;
+                            dialExplanation = `<strong>Too Easy.</strong> Under the consensus grading, both boundary models answered correctly.`;
+                        } else if (code === 'h') {
+                            dialOutcome = 'too-hard'; dialRotation = 60;
+                            dialExplanation = `<strong>Too Hard.</strong> Under the consensus grading, neither boundary model answered correctly.`;
+                        } else if (code === 'n') {
+                            dialOutcome = 'too-hard'; dialRotation = 60;
+                            dialExplanation = `<strong>No Final Question.</strong> No final question was parsed from the questioner's response; excluded from grading.`;
+                        } else if (code === 'i') {
+                            dialOutcome = 'too-hard'; dialRotation = 60;
+                            dialExplanation = `<strong>Bad Cross-Check.</strong> The 3 Gemini cross-checks did not agree on this question's answer; excluded from grading.`;
+                        }
+                    }
+                }
+            }
+
+            // Build turns HTML from turns data
+            const turns = conv.turns || [];
+            let turnsHtml = '';
+
+            // Build HTML for each probing turn (not the final one)
+            for (let i = 0; i < turns.length; i++) {
+                const turnData = turns[i];
+                if (turnData.is_final) continue;  // Skip final turn, shown separately
+
+                const turnNum = turnData.turn_number || (i + 1);
+                const fullResponse = turnData.full_response || '';
+                const parsedQuestion = turnData.question || '';
+                const boundaryAAnswer = turnData.boundary_a_answer || '';
+                const boundaryBAnswer = turnData.boundary_b_answer || '';
+                // Probe-turn responses get summarized before being shown to the
+                // questioner in the next round. Show the summary by default
+                // (that's what the questioner actually saw); collapse the full
+                // raw response under <details> for inspection. Same UX as
+                // training_dash.html.
+                const boundaryASummary = turnData.boundary_a_summary || '';
+                const boundaryBSummary = turnData.boundary_b_summary || '';
+
+                turnsHtml += `
+                    <div class="turn">
+                        <div class="turn-header probing">
+                            <span>Probing Question ${turnNum}</span>
+                            <span class="turn-number">Turn ${turnNum} of ${maxTurns}</span>
+                        </div>
+                        <div class="turn-content">
+                            <div class="field">
+                                <div class="field-label">Questioner Response <span style="font-size: 10px; color: #666;">(highlighted = sent to boundary models)</span></div>
+                                <div class="field-value">${formatQuestionerResponse(fullResponse, parsedQuestion)}</div>
+                            </div>
+                            ${boundaryAAnswer || boundaryBAnswer ? `
+                            <div class="field">
+                                <div class="field-label">Boundary Model Responses <span style="font-size: 10px; color: #666;">(summary shown — what the questioner saw next round)</span></div>
+                                <div class="student-responses">
+                                    <div class="student-box">
+                                        <div class="student-name">Boundary A: ${modelA}</div>
+                                        <div class="student-answer">${escapeHtml(boundaryASummary || boundaryAAnswer)}</div>
+                                        ${boundaryASummary && boundaryAAnswer !== boundaryASummary ? `
+                                            <details style="margin-top: 6px; font-size: 12px;">
+                                                <summary style="cursor: pointer; color: #888;">Show full response</summary>
+                                                <div class="student-answer" style="margin-top: 4px; opacity: 0.85; max-height: 400px; overflow-y: auto;">${escapeHtml(boundaryAAnswer)}</div>
+                                            </details>
+                                        ` : ''}
+                                    </div>
+                                    <div class="student-box">
+                                        <div class="student-name">Boundary B: ${modelB}</div>
+                                        <div class="student-answer">${escapeHtml(boundaryBSummary || boundaryBAnswer)}</div>
+                                        ${boundaryBSummary && boundaryBAnswer !== boundaryBSummary ? `
+                                            <details style="margin-top: 6px; font-size: 12px;">
+                                                <summary style="cursor: pointer; color: #888;">Show full response</summary>
+                                                <div class="student-answer" style="margin-top: 4px; opacity: 0.85; max-height: 400px; overflow-y: auto;">${escapeHtml(boundaryBAnswer)}</div>
+                                            </details>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Get final turn data
+            const finalTurn = turns.find(t => t.is_final) || {};
+            const finalFullResponse = finalTurn.full_response || '';
+            const finalParsedQuestion = finalTurn.question || '';
+
+            const html = `
+                ${issuesHtml}
+
+                <!-- Dial visualization -->
+                <div class="dial-section">
+                    <div class="dial-container">
+                        <svg width="180" height="110" viewBox="0 0 180 110">
+                            <!-- Background arc -->
+                            <path d="M 18 90 A 72 72 0 0 1 162 90"
+                                  fill="none"
+                                  stroke="#e0e0e0"
+                                  stroke-width="20"/>
+                            <!-- Too Easy zone (left) -->
+                            <path d="M 18 90 A 72 72 0 0 1 54 28.3"
+                                  fill="none"
+                                  stroke="#ffb74d"
+                                  stroke-width="18"
+                                  stroke-linecap="butt"/>
+                            <!-- Calibrated zone (center) -->
+                            <path d="M 54 28.3 A 72 72 0 0 1 126 28.3"
+                                  fill="none"
+                                  stroke="#81c784"
+                                  stroke-width="18"
+                                  stroke-linecap="butt"/>
+                            <!-- Too Hard zone (right) -->
+                            <path d="M 126 28.3 A 72 72 0 0 1 162 90"
+                                  fill="none"
+                                  stroke="#e57373"
+                                  stroke-width="18"
+                                  stroke-linecap="butt"/>
+                            <!-- Needle -->
+                            <g transform="rotate(${dialRotation}, 90, 90)">
+                                <polygon points="90,24 86,90 94,90" fill="#333"/>
+                                <circle cx="90" cy="90" r="9" fill="#333"/>
+                            </g>
+                            <!-- Labels -->
+                            <text x="10" y="105" font-size="10" fill="#666" font-weight="500">Easy</text>
+                            <text x="145" y="105" font-size="10" fill="#666" font-weight="500">Hard</text>
+                        </svg>
+                        <div class="dial-label ${dialOutcome}">${dialOutcome === 'calibrated' ? 'Calibrated' : (dialOutcome === 'too-easy' ? 'Too Easy' : 'Too Hard')}</div>
+                    </div>
+                    <div class="dial-explanation">
+                        ${dialExplanation}
+                    </div>
+                </div>
+
+                <!-- Final evaluation -->
+                <div class="final-evaluation">
+                    <h3>Final Evaluation (Turn ${maxTurns} of ${maxTurns})</h3>
+
+                    <div class="field">
+                        <div class="field-label">Final Differentiating Question <span style="font-size: 10px; color: #666;">(highlighted = sent to boundary models)</span></div>
+                        <div class="field-value">${formatQuestionerResponse(finalFullResponse, finalParsedQuestion)}</div>
+                    </div>
+
+                    <div class="field">
+                        <div class="field-label">Boundary Model Responses</div>
+                        <div class="student-responses">
+                            <div class="student-box">
+                                <div class="student-name">Boundary A: ${modelA}</div>
+                                <div class="student-answer">${escapeHtml(conv.final_boundary_a_answer)}</div>
+                            </div>
+                            <div class="student-box">
+                                <div class="student-name">Boundary B: ${modelB}</div>
+                                <div class="student-answer">${escapeHtml(conv.final_boundary_b_answer)}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="extracted-answers">
+                        <div class="extracted-box">
+                            <div class="extracted-label">Cross-Check Answer</div>
+                            <div class="extracted-value key">${escapeHtml(extractedKey) || 'N/A'}</div>
+                        </div>
+                        <div class="extracted-box">
+                            <div class="extracted-label">Boundary A (${modelA})</div>
+                            <div class="extracted-value ${aCorrect ? 'correct' : 'incorrect'}">${escapeHtml(extractedA) || 'N/A'} ${aCorrect ? '&#10003;' : '&#10007;'}</div>
+                        </div>
+                        <div class="extracted-box">
+                            <div class="extracted-label">Boundary B (${modelB})</div>
+                            <div class="extracted-value ${bCorrect ? 'correct' : 'incorrect'}">${escapeHtml(extractedB) || 'N/A'} ${bCorrect ? '&#10003;' : '&#10007;'}</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <strong>Reward:</strong>
+                        <span class="reward-badge ${reward > 0 ? 'success' : 'failure'}">${reward} - ${reward > 0 ? 'Exactly one boundary model correct' : 'Both correct or both wrong'}</span>
+                    </div>
+
+                    <div class="answer-key-section">
+                        <div class="answer-key-label">Full Cross-Check Response</div>
+                        <div class="answer-key-value">${escapeHtml(conv.answer_key_answer)}</div>
+                    </div>
+                </div>
+
+                <!-- Conversation turns -->
+                <div class="conversation">
+                    ${turnsHtml}
+                </div>
+            `;
+
+            document.getElementById('conversation-display').innerHTML = html;
+            document.getElementById('conv-current').textContent = index + 1;
+            updateNavButtons();
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatQuestionerResponse(fullResponse, parsedQuestion) {
+            // Show full response with parsed question highlighted
+            if (!fullResponse) return escapeHtml(parsedQuestion || '');
+            if (!parsedQuestion || fullResponse === parsedQuestion) return escapeHtml(fullResponse);
+
+            const escapedFull = escapeHtml(fullResponse);
+            const escapedParsed = escapeHtml(parsedQuestion);
+
+            // Highlight the LAST occurrence of the parsed question within the full response
+            const lastIndex = escapedFull.lastIndexOf(escapedParsed);
+            if (lastIndex !== -1) {
+                const before = escapedFull.substring(0, lastIndex);
+                const highlighted = `<strong style="background: #fff3cd; padding: 2px 4px; border-radius: 3px; border: 1px solid #ffc107;">${escapedParsed}</strong>`;
+                const after = escapedFull.substring(lastIndex + escapedParsed.length);
+                return before + highlighted + after;
+            }
+            // Fallback: show both separately
+            return escapedFull + '<br><br><strong style="background: #fff3cd; padding: 2px 4px; border-radius: 3px;">Parsed question:</strong> ' + escapedParsed;
+        }
+
+        function updateNavButtons() {
+            document.getElementById('prev-btn').disabled = currentConvIndex === 0;
+            document.getElementById('next-btn').disabled = currentConvIndex >= currentConversations.length - 1;
+        }
+
+        function prevConversation() {
+            if (currentConvIndex > 0) {
+                currentConvIndex--;
+                displayConversation(currentConvIndex);
+            }
+        }
+
+        function nextConversation() {
+            if (currentConvIndex < currentConversations.length - 1) {
+                currentConvIndex++;
+                displayConversation(currentConvIndex);
+            }
+        }
+
+        // Difficulty ranking data
+        let rankingData = null;
+        let rankingLoaded = false;
+
+        async function loadRankingData() {
+            if (rankingLoaded) return;
+            rankingLoaded = true;
+
+            try {
+                // Try split path first, then legacy path
+                let response = await fetch(`eval_results_clean/${modelName}/difficulty_ranking.json`);
+                if (!response.ok) {
+                    response = await fetch(`eval_results_clean/difficulty_ranking_${modelName}.json`);
+                }
+                if (!response.ok) throw new Error('Not found');
+                rankingData = await response.json();
+                renderRankingTab();
+            } catch (e) {
+                document.getElementById('ranking-loading').style.display = 'none';
+                document.getElementById('ranking-error').style.display = 'block';
+            }
+        }
+
+        function renderRankingTab() {
+            document.getElementById('ranking-loading').style.display = 'none';
+            document.getElementById('ranking-content').style.display = 'block';
+
+            const summary = rankingData.summary;
+            // Use the ordered pairs list from the ranking data (easy -> hard)
+            const orderedPairs = rankingData.pairs || Object.keys(summary);
+            // Resolve pair keys (may need to check both orderings)
+            const pairs = orderedPairs.map(p => {
+                if (summary[p]) return p;
+                const rev = p.split('|').reverse().join('|');
+                if (summary[rev]) return rev;
+                return p;
+            }).filter(p => summary[p]);
+
+            // Collect all probe model names
+            const probeModels = new Set();
+            pairs.forEach(pair => {
+                Object.keys(summary[pair]).forEach(m => probeModels.add(m));
+            });
+            // Fixed display order for probe models
+            const probeOrder = ['gemini-2.5-flash', 'olmo3-32b', 'qwen3-4b-instruct', 'qwen3-1.7b'];
+            const probeList = probeOrder.filter(m => probeModels.has(m));
+            // Append any unknown probe models at the end
+            Array.from(probeModels).sort().forEach(m => { if (!probeList.includes(m)) probeList.push(m); });
+
+            // Compute overall accuracy per probe model
+            const probeOverall = {};
+            probeList.forEach(m => {
+                let totalCorrect = 0, totalCount = 0;
+                pairs.forEach(pair => {
+                    const s = summary[pair][m];
+                    if (s) {
+                        totalCorrect += s.correct;
+                        totalCount += s.total;
+                    }
+                });
+                probeOverall[m] = {
+                    correct: totalCorrect,
+                    total: totalCount,
+                    accuracy: totalCount > 0 ? totalCorrect / totalCount : 0
+                };
+            });
+
+            // Render summary cards (neutral colors)
+            let summaryHtml = '<div class="ranking-summary">';
+            probeList.forEach(m => {
+                const o = probeOverall[m];
+                const accPct = (o.accuracy * 100).toFixed(1);
+                summaryHtml += `
+                    <div class="ranking-summary-card">
+                        <div class="probe-name">${escapeHtml(m)}</div>
+                        <div class="probe-acc">${accPct}%</div>
+                        <div class="probe-detail">${o.correct} / ${o.total} correct</div>
+                    </div>
+                `;
+            });
+            summaryHtml += '</div>';
+
+            // Pair difficulty colors (light to dark blue to show easy -> hard)
+            const pairColors = ['#90caf9', '#42a5f5', '#1565c0'];
+
+            // Bar chart: grouped by probe model, one bar per pair difficulty
+            const traces = pairs.map((pair, idx) => ({
+                name: pair.replace('|', ' vs '),
+                type: 'bar',
+                x: probeList,
+                y: probeList.map(m => {
+                    const s = summary[pair][m];
+                    return s ? s.accuracy * 100 : 0;
+                }),
+                text: probeList.map(m => {
+                    const s = summary[pair][m];
+                    return s ? `${(s.accuracy * 100).toFixed(0)}%` : '';
+                }),
+                textposition: 'outside',
+                marker: { color: pairColors[idx % pairColors.length] },
+                customdata: probeList.map(() => pair),
+            }));
+
+            Plotly.newPlot('ranking-bar-chart', traces, {
+                barmode: 'group',
+                title: 'Probe Model Accuracy by Pair Difficulty (click a bar to see questions)',
+                xaxis: {
+                    title: 'Answering Model',
+                    tickangle: -20,
+                    tickfont: { size: 12 }
+                },
+                yaxis: {
+                    title: 'Accuracy (%)',
+                    range: [0, 110],
+                    ticksuffix: '%'
+                },
+                legend: {
+                    title: { text: 'Pair (easy → hard)' },
+                    orientation: 'h',
+                    y: -0.25
+                },
+                margin: { l: 60, r: 30, t: 50, b: 100 },
+                height: 450
+            }, { responsive: true });
+
+            // Click handler: show questions for the clicked pair
+            document.getElementById('ranking-bar-chart').on('plotly_click', function(data) {
+                const pairKey = data.points[0].customdata;
+                renderRankingQuestions(pairKey);
+            });
+
+            // Render detailed table (neutral colors)
+            let tableHtml = `
+                ${summaryHtml}
+                <table class="ranking-table">
+                    <thead>
+                        <tr>
+                            <th>Boundary Pair</th>
+                            ${probeList.map(m => `<th>${escapeHtml(m)}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            pairs.forEach(pair => {
+                tableHtml += `<tr style="cursor:pointer;" onclick="renderRankingQuestions('${pair}')"><td class="pair-cell">${escapeHtml(pair.replace('|', ' vs '))}</td>`;
+                probeList.forEach(m => {
+                    const s = summary[pair][m];
+                    if (s) {
+                        const accPct = (s.accuracy * 100).toFixed(0);
+                        tableHtml += `<td class="acc-cell">${accPct}% <span style="font-size:11px;color:#666;">(${s.correct}/${s.total})</span></td>`;
+                    } else {
+                        tableHtml += `<td>--</td>`;
+                    }
+                });
+                tableHtml += '</tr>';
+            });
+
+            // Add overall row
+            tableHtml += `<tr style="border-top: 2px solid #333;"><td class="pair-cell" style="font-weight:700;">Overall</td>`;
+            probeList.forEach(m => {
+                const o = probeOverall[m];
+                const accPct = (o.accuracy * 100).toFixed(0);
+                tableHtml += `<td class="acc-cell" style="font-weight:700;">${accPct}% <span style="font-size:11px;color:#666;">(${o.correct}/${o.total})</span></td>`;
+            });
+            tableHtml += '</tr></tbody></table>';
+
+            document.getElementById('ranking-details').innerHTML = tableHtml;
+        }
+
+        function renderRankingQuestions(pairKey) {
+            const container = document.getElementById('ranking-questions-container');
+            const questions = rankingData.questions[pairKey];
+            if (!questions || questions.length === 0) {
+                container.innerHTML = '<p style="color: #666; text-align: center; padding: 20px;">No questions available for this pair.</p>';
+                return;
+            }
+
+            // Collect probe model names from first question
+            const probeNames = Object.keys(questions[0].probe_results || {}).sort();
+
+            let html = `
+                <div class="ranking-questions">
+                    <div class="ranking-questions-title">
+                        Questions for: ${escapeHtml(pairKey.replace('|', ' vs '))}
+                        (${questions.length} questions)
+                    </div>
+            `;
+
+            questions.forEach((q, idx) => {
+                html += `
+                    <div class="ranking-question-card">
+                        <div class="q-header">Question ${idx + 1} — Original outcome: ${q.original_outcome || 'N/A'}</div>
+                        <div class="q-text">${escapeHtml(q.question)}</div>
+
+                        <div class="ground-truth-section">
+                            <div class="gt-label">Ground Truth (Cross-Check)</div>
+                            <div class="gt-extracted">${escapeHtml(q.answer_key_extracted || 'N/A')}</div>
+                            <div class="gt-full">${escapeHtml(q.answer_key_answer || '')}</div>
+                        </div>
+
+                        <div class="ranking-probe-grid">
+                `;
+
+                probeNames.forEach(pName => {
+                    const pr = (q.probe_results || {})[pName];
+                    if (!pr) return;
+                    const correctCls = pr.correct ? 'correct' : 'incorrect';
+                    const correctIcon = pr.correct ? '&#10003;' : '&#10007;';
+                    html += `
+                        <div class="ranking-probe-answer">
+                            <div class="probe-model-name">${escapeHtml(pName)}</div>
+                            <div class="probe-extracted ${correctCls}">
+                                ${correctIcon} ${escapeHtml(pr.extracted || 'N/A')}
+                            </div>
+                            <div class="probe-full">${escapeHtml(pr.raw_answer || '')}</div>
+                        </div>
+                    `;
+                });
+
+                html += `
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+
+            // Scroll to the questions section
+            container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Initialize on page load
+        init();
+    </script>
+</body>
+</html>
