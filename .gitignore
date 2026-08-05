@@ -45,3 +45,4 @@ aske/dashboard/training_offline.zip
 # local site tooling (not shipped)
 /launchers/
 aske/scripts/setup_caches.sh
+aske/scripts/plot_calibration_current.py

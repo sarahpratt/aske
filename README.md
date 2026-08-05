@@ -45,8 +45,7 @@ aske/
 │       └── tracking.py          # RewardTracker → JSON snapshots for the dashboard
 ├── scripts/
 │   ├── train.sh                 # main training entry point
-│   ├── downstream_eval.sh       # downstream math benchmark entry point
-│   └── plot_calibration_current.py
+│   └── downstream_eval.sh       # downstream math benchmark entry point
 ├── job_files/train_files/
 │   ├── cispo_loss.py            # custom CISPO trainer loss, loaded by prime-rl
 │   ├── cispo_*.toml             # prime-rl base configs (warmup/LR/batch variants)
